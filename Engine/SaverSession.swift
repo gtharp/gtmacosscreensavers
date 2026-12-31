@@ -1,0 +1,78 @@
+import AppKit
+
+/// What every display in one run of the screensaver shares.
+public final class SaverSession {
+    public let number: Int
+    public let seed: UInt32
+    public let start: CFTimeInterval
+    public internal(set) var layout: CanvasLayout
+
+    init(number: Int, seed: UInt32, start: CFTimeInterval, layout: CanvasLayout) {
+        (self.number, self.seed, self.start, self.layout) = (number, seed, start, layout)
+    }
+}
+
+/// Hands out the current session. The process outlives many sessions, and a new
+/// one can begin before macOS drops the old one's views, so a session ends when
+/// macOS says it will stop or when its last view leaves, whichever comes first.
+final class SessionCenter {
+    static let shared = SessionCenter()
+
+    /// Placeholder until the settings screen exists (build step 4).
+    var gapMM: CGFloat = 12
+
+    private var current: SaverSession?
+    private var users: [ObjectIdentifier: SaverSession] = [:]
+    private var count = 0
+    private var observers: [any NSObjectProtocol] = []
+
+    private init() {
+        // A Settings preview may already be running when the real thing starts,
+        // so `didstart` ends a session too.
+        observers = ["didstart", "willstop"].map { name in
+            DistributedNotificationCenter.default().addObserver(
+                forName: .init("com.apple.screensaver.\(name)"), object: nil, queue: .main
+            ) { _ in
+                MainActor.assumeIsolated { SessionCenter.shared.endCurrent(reason: name) }
+            }
+        }
+    }
+
+    func isCurrent(_ session: SaverSession) -> Bool { session === current }
+
+    func join(_ user: AnyObject) -> SaverSession {
+        let session: SaverSession
+        if let current {
+            session = current
+        } else {
+            count += 1
+            session = SaverSession(number: count, seed: .random(in: 1 ... .max),
+                                   start: CACurrentMediaTime(), layout: .current(gapMM: gapMM))
+            current = session
+            Log.life.notice("session \(session.number, privacy: .public) begins, seed \(String(session.seed, radix: 16), privacy: .public), \(session.layout.slices.count, privacy: .public) displays")
+        }
+        users[ObjectIdentifier(user)] = session
+        return session
+    }
+
+    func leave(_ user: AnyObject) {
+        users[ObjectIdentifier(user)] = nil
+        if let current, !users.values.contains(where: { $0 === current }) {
+            endCurrent(reason: "last view left")
+        }
+        Log.life.notice("live views: \(self.users.count, privacy: .public), footprint \(Log.footprintMB, format: .fixed(precision: 1), privacy: .public) MB")
+    }
+
+    func refreshLayout(of session: SaverSession) {
+        let layout = CanvasLayout.current(gapMM: gapMM)
+        guard layout != session.layout else { return }
+        session.layout = layout
+        Log.life.notice("layout changed, \(layout.slices.count, privacy: .public) displays")
+    }
+
+    private func endCurrent(reason: String) {
+        guard let current else { return }
+        Log.life.notice("session \(current.number, privacy: .public) ends: \(reason, privacy: .public)")
+        self.current = nil
+    }
+}

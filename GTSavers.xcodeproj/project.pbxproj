@@ -1,0 +1,686 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		2B1D70B6F9048E2D673736AB /* libSaverEngine.a in Frameworks */ = {isa = PBXBuildFile; fileRef = D41ACD389BCF676FE7236919 /* libSaverEngine.a */; };
+		305B7DCF19362C2F871C3310 /* ScreenSaver.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5AFEF9A551427EF1421E26D7 /* ScreenSaver.framework */; };
+		387124D691C54ADCDDEAD9A5 /* TestPattern.metal in Sources */ = {isa = PBXBuildFile; fileRef = A0CEBBF79D3B19492FD7B6F4 /* TestPattern.metal */; };
+		396AC7FDA41FD2B3D707F057 /* DisplayRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC0B5B1A44FEF972F7686FEB /* DisplayRenderer.swift */; };
+		3A199FE6EA22328473554DFC /* SaverExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56CDFA57BB3FAA8314A3828B /* SaverExtension.swift */; };
+		44641EA0800EA8C1B685E1AB /* TestPatternScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97984699313C79F026478C14 /* TestPatternScene.swift */; };
+		6B53CD27F2F1B71F7A53667C /* StillRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EBD0E9B71F71D843D8FEFA4 /* StillRenderer.swift */; };
+		809B83D6D5D62F63B1F1F0A5 /* SceneKind.swift in Sources */ = {isa = PBXBuildFile; fileRef = 912097AC9B6EC2F9A15A0015 /* SceneKind.swift */; };
+		88987FE302ECABDBEBF6F3C9 /* GTSaversApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BE4AF9F91323ABA93E8442B /* GTSaversApp.swift */; };
+		89AAA35879E411DDD1B901D2 /* SaverSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19C8C94BD1FB9132A146E744 /* SaverSession.swift */; };
+		8D81245DC37977EF47B1718B /* EngineView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4AF86D434B052777BF47B2C /* EngineView.swift */; };
+		8FF379A4BAB8804D6D7BEB91 /* TestPattern.metal in Sources */ = {isa = PBXBuildFile; fileRef = A0CEBBF79D3B19492FD7B6F4 /* TestPattern.metal */; };
+		955EBF41F21F19F028F3B584 /* GPU.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A28B01F176638F2090188A8 /* GPU.swift */; };
+		9A23A33A7FAEC853E46F2E5A /* Common.metal in Sources */ = {isa = PBXBuildFile; fileRef = 24AF84758ED8AEF84B60867A /* Common.metal */; };
+		9B994984C744253BDE0B3849 /* libSaverEngine.a in Frameworks */ = {isa = PBXBuildFile; fileRef = D41ACD389BCF676FE7236919 /* libSaverEngine.a */; };
+		A514851D5019D2C2FC974E9C /* Log.swift in Sources */ = {isa = PBXBuildFile; fileRef = C03152CC5EAA16A626D3A2EB /* Log.swift */; };
+		A651ED417083406426B60F87 /* Common.metal in Sources */ = {isa = PBXBuildFile; fileRef = 24AF84758ED8AEF84B60867A /* Common.metal */; };
+		A7836C91FBF6CDB322376C3C /* SaverScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = 602334E11870503D3897EADF /* SaverScene.swift */; };
+		AD12E2BA84F6E4E8F2CBA751 /* SaverHostView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C7AB3A87726EB5E58F9BD7C /* SaverHostView.swift */; };
+		B7C5ECEFC2368E0364A315C1 /* FrameStats.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E5A94B464400C0B145A820E /* FrameStats.swift */; };
+		F12E1972AE2148EF8DB68FA3 /* CanvasLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CD30682619F1412AF858AF7 /* CanvasLayout.swift */; };
+		FC3265DB9952089B1E4E8129 /* GTTest.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 470794BF139A0472266FD2E9 /* GTTest.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		5D67EF5AAEB620DBAF002928 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 6E21E9038C54A4AE8745359F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F749B828F39DEA056C9D1153;
+			remoteInfo = SaverEngine;
+		};
+		7DFCD03F11CFEDE6BD517145 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 6E21E9038C54A4AE8745359F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 995DE1DDE1DD80B2C0F6FFCE;
+			remoteInfo = GTTest;
+		};
+		9733A7EA05D0184C45D3D32F /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 6E21E9038C54A4AE8745359F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F749B828F39DEA056C9D1153;
+			remoteInfo = SaverEngine;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		BDFF474DEB98424D194621A0 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				FC3265DB9952089B1E4E8129 /* GTTest.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		19C8C94BD1FB9132A146E744 /* SaverSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SaverSession.swift; sourceTree = "<group>"; };
+		1BE4AF9F91323ABA93E8442B /* GTSaversApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GTSaversApp.swift; sourceTree = "<group>"; };
+		24AF84758ED8AEF84B60867A /* Common.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = Common.metal; sourceTree = "<group>"; };
+		2CD30682619F1412AF858AF7 /* CanvasLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasLayout.swift; sourceTree = "<group>"; };
+		470794BF139A0472266FD2E9 /* GTTest.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = GTTest.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		4C7AB3A87726EB5E58F9BD7C /* SaverHostView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SaverHostView.swift; sourceTree = "<group>"; };
+		4EBD0E9B71F71D843D8FEFA4 /* StillRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StillRenderer.swift; sourceTree = "<group>"; };
+		4FFAE125FC9FD8E89C262C2D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		56CDFA57BB3FAA8314A3828B /* SaverExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SaverExtension.swift; sourceTree = "<group>"; };
+		5AFEF9A551427EF1421E26D7 /* ScreenSaver.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ScreenSaver.framework; path = System/Library/Frameworks/ScreenSaver.framework; sourceTree = SDKROOT; };
+		602334E11870503D3897EADF /* SaverScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SaverScene.swift; sourceTree = "<group>"; };
+		6C24FAC3177CEAC33900F49E /* ScreenSaverPrivate.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ScreenSaverPrivate.h; sourceTree = "<group>"; };
+		8E5A94B464400C0B145A820E /* FrameStats.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrameStats.swift; sourceTree = "<group>"; };
+		912097AC9B6EC2F9A15A0015 /* SceneKind.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneKind.swift; sourceTree = "<group>"; };
+		97984699313C79F026478C14 /* TestPatternScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestPatternScene.swift; sourceTree = "<group>"; };
+		9A28B01F176638F2090188A8 /* GPU.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GPU.swift; sourceTree = "<group>"; };
+		A0CEBBF79D3B19492FD7B6F4 /* TestPattern.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = TestPattern.metal; sourceTree = "<group>"; };
+		A4AF86D434B052777BF47B2C /* EngineView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EngineView.swift; sourceTree = "<group>"; };
+		C03152CC5EAA16A626D3A2EB /* Log.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Log.swift; sourceTree = "<group>"; };
+		D41ACD389BCF676FE7236919 /* libSaverEngine.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libSaverEngine.a; sourceTree = BUILT_PRODUCTS_DIR; };
+		D889E149F4A0DD0BC2C6FCB7 /* GTSavers.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GTSavers.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		DED515F0DF2D80F30CDDC10F /* Saver.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Saver.entitlements; sourceTree = "<group>"; };
+		FC0B5B1A44FEF972F7686FEB /* DisplayRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplayRenderer.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		53B826AE3FB4DDF7A2F2A579 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9B994984C744253BDE0B3849 /* libSaverEngine.a in Frameworks */,
+				305B7DCF19362C2F871C3310 /* ScreenSaver.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C95FDFF6F1C732F4C0529FF4 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2B1D70B6F9048E2D673736AB /* libSaverEngine.a in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		106B1C35E46871389EA39C52 /* Test */ = {
+			isa = PBXGroup;
+			children = (
+				4FFAE125FC9FD8E89C262C2D /* Info.plist */,
+				912097AC9B6EC2F9A15A0015 /* SceneKind.swift */,
+			);
+			path = Test;
+			sourceTree = "<group>";
+		};
+		3CFD01C627B814213D951089 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				5AFEF9A551427EF1421E26D7 /* ScreenSaver.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		4E3FB454E0F0E86E9F8477F1 /* Engine */ = {
+			isa = PBXGroup;
+			children = (
+				2CD30682619F1412AF858AF7 /* CanvasLayout.swift */,
+				FC0B5B1A44FEF972F7686FEB /* DisplayRenderer.swift */,
+				A4AF86D434B052777BF47B2C /* EngineView.swift */,
+				8E5A94B464400C0B145A820E /* FrameStats.swift */,
+				9A28B01F176638F2090188A8 /* GPU.swift */,
+				C03152CC5EAA16A626D3A2EB /* Log.swift */,
+				602334E11870503D3897EADF /* SaverScene.swift */,
+				19C8C94BD1FB9132A146E744 /* SaverSession.swift */,
+				4EBD0E9B71F71D843D8FEFA4 /* StillRenderer.swift */,
+				97984699313C79F026478C14 /* TestPatternScene.swift */,
+			);
+			path = Engine;
+			sourceTree = "<group>";
+		};
+		6B0C91CDBD209F434DD99F23 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				D889E149F4A0DD0BC2C6FCB7 /* GTSavers.app */,
+				470794BF139A0472266FD2E9 /* GTTest.appex */,
+				D41ACD389BCF676FE7236919 /* libSaverEngine.a */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		A2D563AE5E7F0245177A8421 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				1BE4AF9F91323ABA93E8442B /* GTSaversApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		B0C8B3A905039D1466F48433 /* Shaders */ = {
+			isa = PBXGroup;
+			children = (
+				24AF84758ED8AEF84B60867A /* Common.metal */,
+				A0CEBBF79D3B19492FD7B6F4 /* TestPattern.metal */,
+			);
+			path = Shaders;
+			sourceTree = "<group>";
+		};
+		C7A80C9CBCDC5C5DBFF5D757 /* Appex */ = {
+			isa = PBXGroup;
+			children = (
+				DED515F0DF2D80F30CDDC10F /* Saver.entitlements */,
+				56CDFA57BB3FAA8314A3828B /* SaverExtension.swift */,
+				6C24FAC3177CEAC33900F49E /* ScreenSaverPrivate.h */,
+			);
+			path = Appex;
+			sourceTree = "<group>";
+		};
+		C8FFCDDE06D55044B1B25B08 /* Common */ = {
+			isa = PBXGroup;
+			children = (
+				4C7AB3A87726EB5E58F9BD7C /* SaverHostView.swift */,
+			);
+			path = Common;
+			sourceTree = "<group>";
+		};
+		E42CC6CBE8A4E1FF7672AFBA = {
+			isa = PBXGroup;
+			children = (
+				A2D563AE5E7F0245177A8421 /* App */,
+				4E3FB454E0F0E86E9F8477F1 /* Engine */,
+				B0C8B3A905039D1466F48433 /* Shaders */,
+				F5E75497C3E770AA55E52506 /* Shells */,
+				3CFD01C627B814213D951089 /* Frameworks */,
+				6B0C91CDBD209F434DD99F23 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		F5E75497C3E770AA55E52506 /* Shells */ = {
+			isa = PBXGroup;
+			children = (
+				C7A80C9CBCDC5C5DBFF5D757 /* Appex */,
+				C8FFCDDE06D55044B1B25B08 /* Common */,
+				106B1C35E46871389EA39C52 /* Test */,
+			);
+			path = Shells;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		5C30605EFAC3D388DA678B56 /* GTSavers */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 9A54BCFB55E40FF079C5A6FF /* Build configuration list for PBXNativeTarget "GTSavers" */;
+			buildPhases = (
+				9BA1DF921AC3B8F3C6B81B13 /* Sources */,
+				C95FDFF6F1C732F4C0529FF4 /* Frameworks */,
+				BDFF474DEB98424D194621A0 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				7BF96FF2B21CCFC54AA490E0 /* PBXTargetDependency */,
+				30FBDBAEF1B9FC9E74F14C80 /* PBXTargetDependency */,
+			);
+			name = GTSavers;
+			packageProductDependencies = (
+			);
+			productName = GTSavers;
+			productReference = D889E149F4A0DD0BC2C6FCB7 /* GTSavers.app */;
+			productType = "com.apple.product-type.application";
+		};
+		995DE1DDE1DD80B2C0F6FFCE /* GTTest */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 2A66CF3BF3432F0219FC400B /* Build configuration list for PBXNativeTarget "GTTest" */;
+			buildPhases = (
+				994EDB93FB6DA295BBF3E2F3 /* Sources */,
+				53B826AE3FB4DDF7A2F2A579 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				BE31277B800FD16A06CD87E4 /* PBXTargetDependency */,
+			);
+			name = GTTest;
+			packageProductDependencies = (
+			);
+			productName = GTTest;
+			productReference = 470794BF139A0472266FD2E9 /* GTTest.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		F749B828F39DEA056C9D1153 /* SaverEngine */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 55E22CEA5339A9510A373F43 /* Build configuration list for PBXNativeTarget "SaverEngine" */;
+			buildPhases = (
+				F5C57383CEAA56138A9DF73D /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = SaverEngine;
+			packageProductDependencies = (
+			);
+			productName = SaverEngine;
+			productReference = D41ACD389BCF676FE7236919 /* libSaverEngine.a */;
+			productType = "com.apple.product-type.library.static";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		6E21E9038C54A4AE8745359F /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					5C30605EFAC3D388DA678B56 = {
+						DevelopmentTeam = JPZWWTCYJ8;
+						ProvisioningStyle = Manual;
+					};
+					995DE1DDE1DD80B2C0F6FFCE = {
+						DevelopmentTeam = JPZWWTCYJ8;
+						ProvisioningStyle = Manual;
+					};
+					F749B828F39DEA056C9D1153 = {
+						DevelopmentTeam = JPZWWTCYJ8;
+						ProvisioningStyle = Manual;
+					};
+				};
+			};
+			buildConfigurationList = 935F25353B12812F6330B2A0 /* Build configuration list for PBXProject "GTSavers" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = E42CC6CBE8A4E1FF7672AFBA;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 6B0C91CDBD209F434DD99F23 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				F749B828F39DEA056C9D1153 /* SaverEngine */,
+				995DE1DDE1DD80B2C0F6FFCE /* GTTest */,
+				5C30605EFAC3D388DA678B56 /* GTSavers */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		994EDB93FB6DA295BBF3E2F3 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9A23A33A7FAEC853E46F2E5A /* Common.metal in Sources */,
+				3A199FE6EA22328473554DFC /* SaverExtension.swift in Sources */,
+				AD12E2BA84F6E4E8F2CBA751 /* SaverHostView.swift in Sources */,
+				809B83D6D5D62F63B1F1F0A5 /* SceneKind.swift in Sources */,
+				8FF379A4BAB8804D6D7BEB91 /* TestPattern.metal in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9BA1DF921AC3B8F3C6B81B13 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A651ED417083406426B60F87 /* Common.metal in Sources */,
+				88987FE302ECABDBEBF6F3C9 /* GTSaversApp.swift in Sources */,
+				387124D691C54ADCDDEAD9A5 /* TestPattern.metal in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F5C57383CEAA56138A9DF73D /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F12E1972AE2148EF8DB68FA3 /* CanvasLayout.swift in Sources */,
+				396AC7FDA41FD2B3D707F057 /* DisplayRenderer.swift in Sources */,
+				8D81245DC37977EF47B1718B /* EngineView.swift in Sources */,
+				B7C5ECEFC2368E0364A315C1 /* FrameStats.swift in Sources */,
+				955EBF41F21F19F028F3B584 /* GPU.swift in Sources */,
+				A514851D5019D2C2FC974E9C /* Log.swift in Sources */,
+				A7836C91FBF6CDB322376C3C /* SaverScene.swift in Sources */,
+				89AAA35879E411DDD1B901D2 /* SaverSession.swift in Sources */,
+				6B53CD27F2F1B71F7A53667C /* StillRenderer.swift in Sources */,
+				44641EA0800EA8C1B685E1AB /* TestPatternScene.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		30FBDBAEF1B9FC9E74F14C80 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 995DE1DDE1DD80B2C0F6FFCE /* GTTest */;
+			targetProxy = 7DFCD03F11CFEDE6BD517145 /* PBXContainerItemProxy */;
+		};
+		7BF96FF2B21CCFC54AA490E0 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F749B828F39DEA056C9D1153 /* SaverEngine */;
+			targetProxy = 5D67EF5AAEB620DBAF002928 /* PBXContainerItemProxy */;
+		};
+		BE31277B800FD16A06CD87E4 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F749B828F39DEA056C9D1153 /* SaverEngine */;
+			targetProxy = 9733A7EA05D0184C45D3D32F /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		2E709C3CF1FB476FEED03411 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				COMBINE_HIDPI_IMAGES = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(SAVERS_ID).engine";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				SWIFT_OBJC_INTERFACE_HEADER_NAME = "";
+			};
+			name = Release;
+		};
+		41CF10D894343C63D4697E2C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				CODE_SIGN_ENTITLEMENTS = Shells/Appex/Saver.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = Shells/Test/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(SAVERS_ID).test";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = Shells/Appex/ScreenSaverPrivate.h;
+			};
+			name = Debug;
+		};
+		4317C270A08E82C6232BBB3F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ARCHS = arm64;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Manual;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = JPZWWTCYJ8;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 0.1;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SAVERS_ID = com.gtharp.gtsavers;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		456D2DD48D38D060BF916436 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				COMBINE_HIDPI_IMAGES = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(SAVERS_ID).engine";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				SWIFT_OBJC_INTERFACE_HEADER_NAME = "";
+			};
+			name = Debug;
+		};
+		49E603323D8D7B7F435D6404 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(SAVERS_ID)";
+				PRODUCT_MODULE_NAME = GTSavers;
+				PRODUCT_NAME = "GT Savers";
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		61EAB7008BCC533B47D5D077 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				CODE_SIGN_ENTITLEMENTS = Shells/Appex/Saver.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = Shells/Test/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(SAVERS_ID).test";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = Shells/Appex/ScreenSaverPrivate.h;
+			};
+			name = Release;
+		};
+		D7408DD427E61BFFD96F424E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ARCHS = arm64;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Manual;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = JPZWWTCYJ8;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 0.1;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SAVERS_ID = com.gtharp.gtsavers;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		F703BDA80500CF3115D1D847 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(SAVERS_ID)";
+				PRODUCT_MODULE_NAME = GTSavers;
+				PRODUCT_NAME = "GT Savers";
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		2A66CF3BF3432F0219FC400B /* Build configuration list for PBXNativeTarget "GTTest" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				41CF10D894343C63D4697E2C /* Debug */,
+				61EAB7008BCC533B47D5D077 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		55E22CEA5339A9510A373F43 /* Build configuration list for PBXNativeTarget "SaverEngine" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				456D2DD48D38D060BF916436 /* Debug */,
+				2E709C3CF1FB476FEED03411 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		935F25353B12812F6330B2A0 /* Build configuration list for PBXProject "GTSavers" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4317C270A08E82C6232BBB3F /* Debug */,
+				D7408DD427E61BFFD96F424E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		9A54BCFB55E40FF079C5A6FF /* Build configuration list for PBXNativeTarget "GTSavers" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F703BDA80500CF3115D1D847 /* Debug */,
+				49E603323D8D7B7F435D6404 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 6E21E9038C54A4AE8745359F /* Project object */;
+}
