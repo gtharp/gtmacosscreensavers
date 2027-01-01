@@ -18,7 +18,7 @@ RAIN has two modes, chosen in the app. Plain is only rain. In Time the rain slow
 
 On several displays, the app offers one wide picture, the same on each, or a different one on each.
 
-**Status:** step 4 of 5. The first download is not out yet. Left to do: Apple's check of the app, and a long overnight test.
+**Status:** 1.0 is out. Left to do: a long overnight test.
 
 ## Development
 
