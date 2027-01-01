@@ -1,3 +1,4 @@
+#if !SHIP // for looking and measuring; left out of what people download
 import AppKit
 import AVFoundation
 import Metal
@@ -14,10 +15,10 @@ public enum StillRenderer {
         if let companion { RainControls.shared.showNow(companion, at: time - into) }
         let gpu = try GPU.shared(bundle: bundle)
         let session = SaverSession(number: 1, seed: seed, start: 0,
-                                   layout: .current(gapMM: SessionCenter.shared.gapMM))
+                                   layout: .current())
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         return try session.layout.slices.enumerated().map { index, slice in
-            let image = try draw(kind, gpu: gpu, session: session, slice: slice, time: time, frames: frames)
+            let image = try draw(kind, gpu: gpu, session: session.part(for: slice).session, slice: session.part(for: slice).slice, time: time, frames: frames)
             let url = folder.appending(path: "display-\(index + 1).png")
             guard let out = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil)
             else { throw EngineError.allocation("png") }
@@ -29,7 +30,7 @@ public enum StillRenderer {
 
     private static func draw(_ kind: SceneKind, gpu: GPU, session: SaverSession,
                              slice: DisplaySlice, time: Double, frames: Int) throws -> CGImage {
-        let out = try Offscreen(kind, gpu: gpu, session: session, slice: slice, size: slice.nativePixels)
+        let out = try Offscreen(kind, gpu: gpu, session: session, slice: slice, size: kind.drawnSize(slice.nativePixels))
         // The last frame is the still. Earlier ones only settle the GPU's clock,
         // so the time reported is a fair one.
         for i in 1...max(frames, 1) { try out.draw(time: time - Double(frames - i) / 60) }
@@ -53,12 +54,13 @@ public enum StillRenderer {
     public static func clip(_ kind: SceneKind, bundle: Bundle, time: Double, seconds: Double, companion: Companion? = nil,
                             strength: Float = 0.55, seed: UInt32 = 0x5EED, display: Int = 0, size: CGSize, to url: URL) throws {
         let gpu = try GPU.shared(bundle: bundle)
-        let session = SaverSession(number: 1, seed: seed, start: 0, layout: .current(gapMM: SessionCenter.shared.gapMM))
+        let session = SaverSession(number: 1, seed: seed, start: 0, layout: .current())
         guard !session.layout.slices.isEmpty else { throw EngineError.allocation("display") }
         RainControls.shared.strength = strength
         if let companion { RainControls.shared.showNow(companion, at: time + 1) }
         let slice = session.layout.slices[min(display, session.layout.slices.count - 1)]
-        let out = try Offscreen(kind, gpu: gpu, session: session, slice: slice, size: size)
+        let part = session.part(for: slice)
+        let out = try Offscreen(kind, gpu: gpu, session: part.session, slice: part.slice, size: size)
 
         try? FileManager.default.removeItem(at: url)
         let writer = try AVAssetWriter(outputURL: url, fileType: .mp4)
@@ -150,3 +152,4 @@ private nonisolated final class GPUTimes: Sendable {
     private let values = Mutex<[Double]>([])
     func withLock<T: Sendable>(_ body: @Sendable (inout [Double]) -> T) -> T { values.withLock { body(&$0) } }
 }
+#endif

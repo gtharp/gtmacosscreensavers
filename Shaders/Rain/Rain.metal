@@ -174,27 +174,6 @@ fragment float4 rainGlow(float4 pos [[position]],
     return float4(glyphs(pos.xy, floor(u.slice.pixels / 2), u, layers, cells, atlas, hidden, bend), 1);
 }
 
-// Bloom: halve repeatedly, then add back up.
-fragment float4 bloomDown(float4 pos [[position]], constant float2 &texel [[buffer(0)]],
-                          texture2d<float> src [[texture(0)]]) {
-    float2 uv = pos.xy * texel, o = texel * 0.5;
-    float3 c = src.sample(linearClamp, uv).rgb * 4;
-    c += src.sample(linearClamp, uv + o).rgb + src.sample(linearClamp, uv - o).rgb;
-    c += src.sample(linearClamp, uv + float2(o.x, -o.y)).rgb + src.sample(linearClamp, uv + float2(-o.x, o.y)).rgb;
-    return float4(c / 8, 1);
-}
-
-fragment float4 bloomUp(float4 pos [[position]], constant float2 &texel [[buffer(0)]],
-                        texture2d<float> src [[texture(0)]]) {
-    float2 uv = pos.xy * texel, o = texel;
-    float3 c = 0;
-    c += src.sample(linearClamp, uv + float2(o.x * 2, 0)).rgb + src.sample(linearClamp, uv - float2(o.x * 2, 0)).rgb;
-    c += src.sample(linearClamp, uv + float2(0, o.y * 2)).rgb + src.sample(linearClamp, uv - float2(0, o.y * 2)).rgb;
-    c += 2 * (src.sample(linearClamp, uv + o).rgb + src.sample(linearClamp, uv - o).rgb);
-    c += 2 * (src.sample(linearClamp, uv + float2(o.x, -o.y)).rgb + src.sample(linearClamp, uv + float2(-o.x, o.y)).rgb);
-    return float4(c / 12 * 0.80, 1);
-}
-
 // The only full-size pass: characters, bloom and grading straight to the screen.
 fragment float4 rainFinish(float4 pos [[position]],
                            constant RainUniforms &u [[buffer(0)]], constant RainLayer *layers [[buffer(1)]],

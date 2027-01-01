@@ -68,20 +68,17 @@ public final class RainControls {
     /// 0 is plain rain, 1 is unmistakable.
     public var strength: Float = 0.55
 
-    /// The app writes this and the sandboxed screensaver reads it.
-    private let store = UserDefaults(suiteName: Bundle.main.object(forInfoDictionaryKey: "SaversGroup") as? String)
-
     private init() { load() }
 
     /// Read at the start of every session.
     func load() {
-        mode = store?.string(forKey: "rain.mode").flatMap(RainMode.init) ?? .plain
-        strength = (store?.object(forKey: "rain.strength") as? NSNumber)?.floatValue ?? 0.55
+        mode = sharedSettings?.string(forKey: "rain.mode").flatMap(RainMode.init) ?? .plain
+        strength = (sharedSettings?.object(forKey: "rain.strength") as? NSNumber)?.floatValue ?? 0.55
     }
 
     public func save() {
-        store?.set(mode.rawValue, forKey: "rain.mode")
-        store?.set(strength, forKey: "rain.strength")
+        sharedSettings?.set(mode.rawValue, forKey: "rain.mode")
+        sharedSettings?.set(strength, forKey: "rain.strength")
     }
 
     /// Asked for by hand, as host time. Replaces the schedule until it is over.

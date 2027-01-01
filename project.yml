@@ -22,12 +22,28 @@ settings:
     ENABLE_USER_SCRIPT_SANDBOXING: YES
     MTL_FAST_MATH: YES
     SWIFT_INCLUDE_PATHS: $(SRCROOT)/Shaders # the module SharedTypes
+    MTL_HEADER_SEARCH_PATHS: $(SRCROOT)/Shaders
+  configs:
+    Release:
+      # Small: sized over speed, unused code dropped, symbols kept beside the build.
+      SWIFT_OPTIMIZATION_LEVEL: -Osize
+      SWIFT_COMPILATION_MODE: wholemodule
+      LLVM_LTO: YES
+      DEAD_CODE_STRIPPING: YES
+      DEPLOYMENT_POSTPROCESSING: YES
+      STRIP_STYLE: all
+      STRIP_SWIFT_SYMBOLS: YES
 targetTemplates:
   Saver:
     type: app-extension
     platform: macOS
-    # Shaders are compiled into each bundle, so each loads its own metallib.
-    sources: [Shells/Common, Shells/Appex, "Shells/${folder}", Shaders]
+    # Each bundle carries only its own shaders. The app borrows them for its previews.
+    sources:
+      - Shells/Common
+      - Shells/Appex
+      - Shells/${folder}
+      - Shaders/Common.metal
+      - Shaders/${folder}
     dependencies:
       - target: SaverEngine
       - sdk: ScreenSaver.framework
@@ -40,6 +56,7 @@ targetTemplates:
         SWIFT_OBJC_BRIDGING_HEADER: Shells/Appex/ScreenSaverPrivate.h
         ENABLE_HARDENED_RUNTIME: YES
         SKIP_INSTALL: YES
+        COMBINE_HIDPI_IMAGES: NO
         ASSETCATALOG_COMPILER_APPICON_NAME: ""
 targets:
   # Knows nothing about .appex or .saver.
@@ -60,7 +77,10 @@ targets:
   GTSavers:
     type: application
     platform: macOS
-    sources: [App, Shaders]
+    sources:
+      - { path: App, excludes: [Updates.plist] }
+      - path: App/Updates.plist
+        buildPhase: { copyFiles: { destination: wrapper, subpath: Contents/Library/LaunchAgents } }
     dependencies:
       - target: SaverEngine
       - target: GTRain

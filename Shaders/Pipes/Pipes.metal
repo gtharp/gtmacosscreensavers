@@ -369,18 +369,6 @@ static float3 neutral(float3 c) {
     return mix(c, float3(limited), 1 - 1 / (desaturation * (peak - limited) + 1));
 }
 
-// Catmull-Rom in five reads. Keeps edges crisp when drawing below full size.
-static float3 enlarge(texture2d<float> t, float2 uv, float2 size) {
-    float2 p = uv * size, m = floor(p - 0.5) + 0.5, f = p - m;
-    float2 w0 = f * (-0.5 + f * (1.0 - 0.5 * f)), w1 = 1 + f * f * (-2.5 + 1.5 * f);
-    float2 w2 = f * (0.5 + f * (2.0 - 1.5 * f)), w3 = f * f * (-0.5 + 0.5 * f), w = w1 + w2;
-    float2 a = (m - 1) / size, b = (m + w2 / w) / size, c = (m + 2) / size;
-    float4 s = float4(t.sample(smooth, b).rgb, 1) * w.x * w.y;
-    s += float4(t.sample(smooth, float2(b.x, a.y)).rgb, 1) * w.x * w0.y + float4(t.sample(smooth, float2(b.x, c.y)).rgb, 1) * w.x * w3.y;
-    s += float4(t.sample(smooth, float2(a.x, b.y)).rgb, 1) * w0.x * w.y + float4(t.sample(smooth, float2(c.x, b.y)).rgb, 1) * w3.x * w.y;
-    return max(s.rgb / s.a, 0.0);
-}
-
 fragment float4 pipesFinish(float4 pos [[position]], constant PipesUniforms &u [[buffer(0)]],
                             texture2d<float> colour [[texture(0)]], texture2d<float> soft [[texture(1)]],
                             texture2d<float> bloom [[texture(2)]], depth2d<float> depth [[texture(3)]],
@@ -389,7 +377,7 @@ fragment float4 pipesFinish(float4 pos [[position]], constant PipesUniforms &u [
     float4 blurred = soft.sample(smooth, uv);
     float own = blurAt(depth.sample(smooth, uv), u) * 2160 / u.pixels.y;
     float k = smoothstep(0.8, 2.4, own);
-    float3 c = k < 1 ? mix(enlarge(colour, uv, u.pixels), blurred.rgb, k) : blurred.rgb;
+    float3 c = mix(colour.read(uint2(pos.xy)).rgb, blurred.rgb, k);
     c = mix(c, bloom.sample(smooth, uv).rgb / 3.2, 0.055);
     return float4(encodeSRGB(neutral(c * 1.25)) + dither(pos.xy, u.time), 1);
 }

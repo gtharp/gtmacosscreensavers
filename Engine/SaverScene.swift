@@ -10,6 +10,13 @@ public enum SceneKind: String, Sendable {
         case .rain: try RainScene(gpu: gpu, slice: slice, session: session, format: format, pixels: pixels)
         }
     }
+
+    /// The size to draw at on a display or in a view of `pixels`. PIPES stops at 1620
+    /// lines and macOS enlarges it: on two 4K displays that saves about 87 MB of frames.
+    func drawnSize(_ pixels: CGSize) -> CGSize {
+        guard self == .pipes, pixels.height > 1620 else { return pixels }
+        return CGSize(width: (pixels.width * 1620 / pixels.height / 2).rounded() * 2, height: 1620)
+    }
 }
 
 struct FrameInfo {

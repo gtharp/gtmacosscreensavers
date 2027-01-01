@@ -5,12 +5,28 @@ public final class SaverSession {
     public let number: Int
     public let seed: UInt32
     public let start: CFTimeInterval
-    public internal(set) var layout: CanvasLayout
+    public internal(set) var layout: CanvasLayout { didSet { parts = [:]; world = nil } }
     /// Simulation state every display draws from, made by the first scene to need it.
     var world: AnyObject?
+    private var parts: [String: SaverSession] = [:]
 
     init(number: Int, seed: UInt32, start: CFTimeInterval, layout: CanvasLayout) {
         (self.number, self.seed, self.start, self.layout) = (number, seed, start, layout)
+    }
+
+    /// What one display draws: its slice of the shared canvas, or a canvas of its own.
+    func part(for slice: DisplaySlice) -> (session: SaverSession, slice: DisplaySlice) {
+        guard layout.arrangement != .span, layout.slices.count > 1 else { return (self, slice) }
+        var alone = slice
+        alone.rect.origin = .zero
+        // Displays of one size can share everything when they show the same picture.
+        let same = layout.arrangement == .mirror
+        let key = same ? "\(slice.rect.size)" : "\(slice.id)"
+        if let part = parts[key] { return (part, alone) }
+        let part = SaverSession(number: number, seed: same ? seed : Appearance.scramble(seed, Int(slice.id)), start: start,
+                                layout: CanvasLayout(only: alone))
+        parts[key] = part
+        return (part, alone)
     }
 }
 
@@ -19,9 +35,6 @@ public final class SaverSession {
 /// macOS says it will stop or when its last view leaves, whichever comes first.
 final class SessionCenter {
     static let shared = SessionCenter()
-
-    /// Placeholder until the settings screen exists (build step 4).
-    var gapMM: CGFloat = 12
 
     private var current: SaverSession?
     private var users: [ObjectIdentifier: SaverSession] = [:]
@@ -50,8 +63,9 @@ final class SessionCenter {
             session = current
         } else {
             count += 1
+            DisplayControls.shared.load()
             session = SaverSession(number: count, seed: .random(in: 1 ... .max),
-                                   start: CACurrentMediaTime(), layout: .current(gapMM: gapMM))
+                                   start: CACurrentMediaTime(), layout: .current())
             current = session
             RainControls.shared.load()
             Log.life.notice("session \(session.number, privacy: .public) begins, seed \(String(session.seed, radix: 16), privacy: .public), \(session.layout.slices.count, privacy: .public) displays")
@@ -81,7 +95,7 @@ final class SessionCenter {
     }
 
     func refreshLayout(of session: SaverSession) {
-        let layout = CanvasLayout.current(gapMM: gapMM)
+        let layout = CanvasLayout.current()
         guard layout != session.layout else { return }
         session.layout = layout
         Log.life.notice("layout changed, \(layout.slices.count, privacy: .public) displays")
