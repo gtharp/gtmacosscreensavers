@@ -7,16 +7,23 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0124665F0352AED0061E1352 /* GTPipes.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 383771550F7DF52EFEE0D283 /* GTPipes.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		025C4473F1452C7BE3E3F205 /* PipesScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = E86945A9193019A2B179068B /* PipesScene.swift */; };
 		09D88C55249F7EA355B8CC3E /* Rain.metal in Sources */ = {isa = PBXBuildFile; fileRef = 6EF88BD87ED4DF13AA8CC480 /* Rain.metal */; };
 		1A2D229408AC55BCEAEFAD15 /* Pipes.metal in Sources */ = {isa = PBXBuildFile; fileRef = F04318F0A16921B7BF63B9F0 /* Pipes.metal */; };
 		2B1D70B6F9048E2D673736AB /* libSaverEngine.a in Frameworks */ = {isa = PBXBuildFile; fileRef = D41ACD389BCF676FE7236919 /* libSaverEngine.a */; };
 		2CA944E45C94B91BE9A2A227 /* GTRain.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 85FB8F2753357346CA962634 /* GTRain.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		2D7CCB6804E26B96E02A7449 /* Skyline.metal in Sources */ = {isa = PBXBuildFile; fileRef = 575A0013E5706D1D06D22150 /* Skyline.metal */; };
+		36F17E2DD05F5812E81456AF /* Common.metal in Sources */ = {isa = PBXBuildFile; fileRef = 24AF84758ED8AEF84B60867A /* Common.metal */; };
 		37BAA9ACC5A01E96D2B5C271 /* SaverHostView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C7AB3A87726EB5E58F9BD7C /* SaverHostView.swift */; };
 		396AC7FDA41FD2B3D707F057 /* DisplayRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC0B5B1A44FEF972F7686FEB /* DisplayRenderer.swift */; };
 		3978F2B62E7BABC7E228FF53 /* RainScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = B19D70A2D820B03BC5C0D38B /* RainScene.swift */; };
+		39794041F19E3A64780B0B08 /* SceneKind.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07E18C9210E885C187137FC8 /* SceneKind.swift */; };
+		42620219ACA6BF40B42E320A /* ScreenSaver.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5AFEF9A551427EF1421E26D7 /* ScreenSaver.framework */; };
 		43802297E341B9C7B110B4AE /* Pipes.metal in Sources */ = {isa = PBXBuildFile; fileRef = F04318F0A16921B7BF63B9F0 /* Pipes.metal */; };
 		47D571884E7ACBB74C20D9CD /* ScreenSaver.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5AFEF9A551427EF1421E26D7 /* ScreenSaver.framework */; };
+		4E0B7C814CCC4D0500437CD9 /* Pipes.metal in Sources */ = {isa = PBXBuildFile; fileRef = F04318F0A16921B7BF63B9F0 /* Pipes.metal */; };
+		54AE6C06DC6A6BBC9E06A2B8 /* libSaverEngine.a in Frameworks */ = {isa = PBXBuildFile; fileRef = D41ACD389BCF676FE7236919 /* libSaverEngine.a */; };
 		54FD352C52E7A1777C6E2590 /* RainControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 907455C65DE73E28EE8BEC96 /* RainControls.swift */; };
 		5833B1B4D5869B2CBDC95607 /* PassKit.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5A9291A43C1A41E4F4BB842 /* PassKit.swift */; };
 		630F0320BCBB5807F1659CDB /* PipeWorld.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0FA6253910CC67602CCF299 /* PipeWorld.swift */; };
@@ -24,9 +31,11 @@
 		6BAF199F70F87184B9EF7C76 /* SaverExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56CDFA57BB3FAA8314A3828B /* SaverExtension.swift */; };
 		783153F26CBDF20FE76D002C /* HiddenScenes.metal in Sources */ = {isa = PBXBuildFile; fileRef = F64F0B62F54CD8227F0A5D20 /* HiddenScenes.metal */; };
 		7EFD110782A45C757D3975C7 /* PipePalettes.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA1483649F663938E318E3EE /* PipePalettes.swift */; };
+		80A39B093279907DD295766F /* Rain.metal in Sources */ = {isa = PBXBuildFile; fileRef = 6EF88BD87ED4DF13AA8CC480 /* Rain.metal */; };
 		8251AC5001A6BE826518885C /* HiddenScenes.metal in Sources */ = {isa = PBXBuildFile; fileRef = F64F0B62F54CD8227F0A5D20 /* HiddenScenes.metal */; };
 		88987FE302ECABDBEBF6F3C9 /* GTSaversApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BE4AF9F91323ABA93E8442B /* GTSaversApp.swift */; };
 		89AAA35879E411DDD1B901D2 /* SaverSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19C8C94BD1FB9132A146E744 /* SaverSession.swift */; };
+		8B79C6087E0F88E0843F0407 /* Skyline.metal in Sources */ = {isa = PBXBuildFile; fileRef = 575A0013E5706D1D06D22150 /* Skyline.metal */; };
 		8D81245DC37977EF47B1718B /* EngineView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4AF86D434B052777BF47B2C /* EngineView.swift */; };
 		8E4CFDB2221E130EB9DD9429 /* ClockText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09F1AD7AA063B18C5A3F41E5 /* ClockText.swift */; };
 		955EBF41F21F19F028F3B584 /* GPU.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A28B01F176638F2090188A8 /* GPU.swift */; };
@@ -34,15 +43,33 @@
 		A514851D5019D2C2FC974E9C /* Log.swift in Sources */ = {isa = PBXBuildFile; fileRef = C03152CC5EAA16A626D3A2EB /* Log.swift */; };
 		A651ED417083406426B60F87 /* Common.metal in Sources */ = {isa = PBXBuildFile; fileRef = 24AF84758ED8AEF84B60867A /* Common.metal */; };
 		A7836C91FBF6CDB322376C3C /* SaverScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = 602334E11870503D3897EADF /* SaverScene.swift */; };
+		B2B05E053EA3B04BF1820972 /* SaverHostView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C7AB3A87726EB5E58F9BD7C /* SaverHostView.swift */; };
 		B7C5ECEFC2368E0364A315C1 /* FrameStats.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E5A94B464400C0B145A820E /* FrameStats.swift */; };
 		C3FE3F3066CE33FC99A6422B /* Rain.metal in Sources */ = {isa = PBXBuildFile; fileRef = 6EF88BD87ED4DF13AA8CC480 /* Rain.metal */; };
+		CEC9B29C03224B76E166090B /* Skyline.metal in Sources */ = {isa = PBXBuildFile; fileRef = 575A0013E5706D1D06D22150 /* Skyline.metal */; };
 		D264AD9B5EF72EB87C5ACF34 /* SceneKind.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E20388CB9264591A6C0B403 /* SceneKind.swift */; };
 		D76009BC1EDB6476E769E5E3 /* Common.metal in Sources */ = {isa = PBXBuildFile; fileRef = 24AF84758ED8AEF84B60867A /* Common.metal */; };
+		E069DD7344BAF7FFE444806A /* HiddenScenes.metal in Sources */ = {isa = PBXBuildFile; fileRef = F64F0B62F54CD8227F0A5D20 /* HiddenScenes.metal */; };
 		F12E1972AE2148EF8DB68FA3 /* CanvasLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CD30682619F1412AF858AF7 /* CanvasLayout.swift */; };
+		F5665C6C58C56158F2492D85 /* SaverExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56CDFA57BB3FAA8314A3828B /* SaverExtension.swift */; };
 		FEBFE8FC71F40BF1E99D7E9D /* GlyphAtlas.swift in Sources */ = {isa = PBXBuildFile; fileRef = F960FBEEBBB4FB271162A513 /* GlyphAtlas.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		0063D4A69790E44E5F196958 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 6E21E9038C54A4AE8745359F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A8369241640501A340936CC0;
+			remoteInfo = GTPipes;
+		};
+		10C356341A42CDC375017696 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 6E21E9038C54A4AE8745359F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F749B828F39DEA056C9D1153;
+			remoteInfo = SaverEngine;
+		};
 		29AB98F4E6E373C1040F00B0 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 6E21E9038C54A4AE8745359F /* Project object */;
@@ -74,6 +101,7 @@
 			dstSubfolderSpec = 13;
 			files = (
 				2CA944E45C94B91BE9A2A227 /* GTRain.appex in Embed Foundation Extensions */,
+				0124665F0352AED0061E1352 /* GTPipes.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -81,6 +109,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		07E18C9210E885C187137FC8 /* SceneKind.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneKind.swift; sourceTree = "<group>"; };
 		09F1AD7AA063B18C5A3F41E5 /* ClockText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClockText.swift; sourceTree = "<group>"; };
 		19C8C94BD1FB9132A146E744 /* SaverSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SaverSession.swift; sourceTree = "<group>"; };
 		1BE4AF9F91323ABA93E8442B /* GTSaversApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GTSaversApp.swift; sourceTree = "<group>"; };
@@ -88,9 +117,11 @@
 		24AF84758ED8AEF84B60867A /* Common.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = Common.metal; sourceTree = "<group>"; };
 		282C48158C84774E233061E0 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		2CD30682619F1412AF858AF7 /* CanvasLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasLayout.swift; sourceTree = "<group>"; };
+		383771550F7DF52EFEE0D283 /* GTPipes.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = GTPipes.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		4C7AB3A87726EB5E58F9BD7C /* SaverHostView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SaverHostView.swift; sourceTree = "<group>"; };
 		4EBD0E9B71F71D843D8FEFA4 /* StillRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StillRenderer.swift; sourceTree = "<group>"; };
 		56CDFA57BB3FAA8314A3828B /* SaverExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SaverExtension.swift; sourceTree = "<group>"; };
+		575A0013E5706D1D06D22150 /* Skyline.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = Skyline.metal; sourceTree = "<group>"; };
 		5AFEF9A551427EF1421E26D7 /* ScreenSaver.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ScreenSaver.framework; path = System/Library/Frameworks/ScreenSaver.framework; sourceTree = SDKROOT; };
 		602334E11870503D3897EADF /* SaverScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SaverScene.swift; sourceTree = "<group>"; };
 		6C24FAC3177CEAC33900F49E /* ScreenSaverPrivate.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ScreenSaverPrivate.h; sourceTree = "<group>"; };
@@ -130,6 +161,15 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		79B4182B71BA77A15F4F48AC /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				54AE6C06DC6A6BBC9E06A2B8 /* libSaverEngine.a in Frameworks */,
+				42620219ACA6BF40B42E320A /* ScreenSaver.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		C95FDFF6F1C732F4C0529FF4 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -141,6 +181,14 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		1555D70A4F88C84EB1667586 /* Pipes */ = {
+			isa = PBXGroup;
+			children = (
+				07E18C9210E885C187137FC8 /* SceneKind.swift */,
+			);
+			path = Pipes;
+			sourceTree = "<group>";
+		};
 		3CFD01C627B814213D951089 /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
@@ -176,6 +224,7 @@
 		6B0C91CDBD209F434DD99F23 /* Products */ = {
 			isa = PBXGroup;
 			children = (
+				383771550F7DF52EFEE0D283 /* GTPipes.appex */,
 				85FB8F2753357346CA962634 /* GTRain.appex */,
 				D889E149F4A0DD0BC2C6FCB7 /* GTSavers.app */,
 				D41ACD389BCF676FE7236919 /* libSaverEngine.a */,
@@ -203,6 +252,7 @@
 				F04318F0A16921B7BF63B9F0 /* Pipes.metal */,
 				6EF88BD87ED4DF13AA8CC480 /* Rain.metal */,
 				E07FA58D70849A69959B3D83 /* SharedTypes.h */,
+				575A0013E5706D1D06D22150 /* Skyline.metal */,
 			);
 			path = Shaders;
 			sourceTree = "<group>";
@@ -243,6 +293,7 @@
 			children = (
 				C7A80C9CBCDC5C5DBFF5D757 /* Appex */,
 				C8FFCDDE06D55044B1B25B08 /* Common */,
+				1555D70A4F88C84EB1667586 /* Pipes */,
 				F70B2751302DC4F435F6C4FC /* Rain */,
 			);
 			path = Shells;
@@ -272,6 +323,7 @@
 			dependencies = (
 				7BF96FF2B21CCFC54AA490E0 /* PBXTargetDependency */,
 				05C5FC923BBD4C91A434EF3F /* PBXTargetDependency */,
+				6FB840BF21379469437AABAA /* PBXTargetDependency */,
 			);
 			name = GTSavers;
 			packageProductDependencies = (
@@ -279,6 +331,25 @@
 			productName = GTSavers;
 			productReference = D889E149F4A0DD0BC2C6FCB7 /* GTSavers.app */;
 			productType = "com.apple.product-type.application";
+		};
+		A8369241640501A340936CC0 /* GTPipes */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 531B3AC4AF2FF3E03B676B3A /* Build configuration list for PBXNativeTarget "GTPipes" */;
+			buildPhases = (
+				368E79E0FCBE3900547BE084 /* Sources */,
+				79B4182B71BA77A15F4F48AC /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				77F9E50E987D2F19882E5FD4 /* PBXTargetDependency */,
+			);
+			name = GTPipes;
+			packageProductDependencies = (
+			);
+			productName = GTPipes;
+			productReference = 383771550F7DF52EFEE0D283 /* GTPipes.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 		B2B1B85404627BF62BAE782A /* GTRain */ = {
 			isa = PBXNativeTarget;
@@ -329,6 +400,10 @@
 						DevelopmentTeam = JPZWWTCYJ8;
 						ProvisioningStyle = Manual;
 					};
+					A8369241640501A340936CC0 = {
+						DevelopmentTeam = JPZWWTCYJ8;
+						ProvisioningStyle = Manual;
+					};
 					B2B1B85404627BF62BAE782A = {
 						DevelopmentTeam = JPZWWTCYJ8;
 						ProvisioningStyle = Manual;
@@ -355,12 +430,28 @@
 			targets = (
 				F749B828F39DEA056C9D1153 /* SaverEngine */,
 				B2B1B85404627BF62BAE782A /* GTRain */,
+				A8369241640501A340936CC0 /* GTPipes */,
 				5C30605EFAC3D388DA678B56 /* GTSavers */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXSourcesBuildPhase section */
+		368E79E0FCBE3900547BE084 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				36F17E2DD05F5812E81456AF /* Common.metal in Sources */,
+				E069DD7344BAF7FFE444806A /* HiddenScenes.metal in Sources */,
+				4E0B7C814CCC4D0500437CD9 /* Pipes.metal in Sources */,
+				80A39B093279907DD295766F /* Rain.metal in Sources */,
+				F5665C6C58C56158F2492D85 /* SaverExtension.swift in Sources */,
+				B2B05E053EA3B04BF1820972 /* SaverHostView.swift in Sources */,
+				39794041F19E3A64780B0B08 /* SceneKind.swift in Sources */,
+				CEC9B29C03224B76E166090B /* Skyline.metal in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		3902212734EC6C67EFCD1F8F /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -372,6 +463,7 @@
 				6BAF199F70F87184B9EF7C76 /* SaverExtension.swift in Sources */,
 				37BAA9ACC5A01E96D2B5C271 /* SaverHostView.swift in Sources */,
 				D264AD9B5EF72EB87C5ACF34 /* SceneKind.swift in Sources */,
+				8B79C6087E0F88E0843F0407 /* Skyline.metal in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -384,6 +476,7 @@
 				783153F26CBDF20FE76D002C /* HiddenScenes.metal in Sources */,
 				1A2D229408AC55BCEAEFAD15 /* Pipes.metal in Sources */,
 				09D88C55249F7EA355B8CC3E /* Rain.metal in Sources */,
+				2D7CCB6804E26B96E02A7449 /* Skyline.metal in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -423,6 +516,16 @@
 			isa = PBXTargetDependency;
 			target = F749B828F39DEA056C9D1153 /* SaverEngine */;
 			targetProxy = BA97E951948620093259AC20 /* PBXContainerItemProxy */;
+		};
+		6FB840BF21379469437AABAA /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A8369241640501A340936CC0 /* GTPipes */;
+			targetProxy = 0063D4A69790E44E5F196958 /* PBXContainerItemProxy */;
+		};
+		77F9E50E987D2F19882E5FD4 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F749B828F39DEA056C9D1153 /* SaverEngine */;
+			targetProxy = 10C356341A42CDC375017696 /* PBXContainerItemProxy */;
 		};
 		7BF96FF2B21CCFC54AA490E0 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -559,6 +662,31 @@
 			};
 			name = Release;
 		};
+		4A21D68A46EFFBBBDCB6F2C7 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				CODE_SIGN_ENTITLEMENTS = Shells/Appex/Saver.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = Shells/Appex/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(SAVERS_ID).pipes";
+				SAVER_NAME = PIPES;
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = Shells/Appex/ScreenSaverPrivate.h;
+			};
+			name = Debug;
+		};
 		57CB37789AAB8092D6DC97EC /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -583,6 +711,31 @@
 				SWIFT_OBJC_BRIDGING_HEADER = Shells/Appex/ScreenSaverPrivate.h;
 			};
 			name = Debug;
+		};
+		6A10AF20E36E8753A89EE65D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				CODE_SIGN_ENTITLEMENTS = Shells/Appex/Saver.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = Shells/Appex/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(SAVERS_ID).pipes";
+				SAVER_NAME = PIPES;
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = Shells/Appex/ScreenSaverPrivate.h;
+			};
+			name = Release;
 		};
 		71C37D5C1B3CC1EF333B99A6 /* Release */ = {
 			isa = XCBuildConfiguration;
@@ -702,6 +855,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		531B3AC4AF2FF3E03B676B3A /* Build configuration list for PBXNativeTarget "GTPipes" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4A21D68A46EFFBBBDCB6F2C7 /* Debug */,
+				6A10AF20E36E8753A89EE65D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
 		55E22CEA5339A9510A373F43 /* Build configuration list for PBXNativeTarget "SaverEngine" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

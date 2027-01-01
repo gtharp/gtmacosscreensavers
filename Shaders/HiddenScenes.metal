@@ -170,78 +170,14 @@ static float2 words(texture2d<float> text, float2 w) {
 
 // MARK: - Skyline
 
-struct Tower { float mask, light, edge; };
-
-static Tower towers(float2 p, float width, float base, float spread, uint salt) {
-    Tower o = { 0, 0, 0 };
-    // Two offset rows, so roofs overlap unevenly.
-    for (uint k = 0; k < 2; k++) {
-        float x = p.x / width + 0.5 * k + rnd(salt, k, 1);
-        int id = int(floor(x));
-        uint uid = uint(id + 4096);
-        float f = fract(x), r = rnd(uid, salt + k, 2), r2 = rnd(uid, salt + k, 3);
-        float w = mix(0.55, 0.92, r2);
-        float roof = base + spread * (0.15 + 0.85 * r * r) * mix(0.5, 1.15, exp(-p.x * p.x * 0.12));
-        float side = (f - 0.5) * 2;
-        if (r2 < 0.45 && abs(side) > w * 0.55) roof *= 0.80; // setback
-        if (r > 0.72 && abs(side) < 0.06) roof += spread * 0.20; // mast
-        if (abs(side) > w || p.y > roof) continue;
-        // One face catches light, the other does not. Windows are two characters wide.
-        float corner = mix(-0.35, 0.35, rnd(uid, salt + k, 4)) * w;
-        bool lit = side > corner;
-        int2 pane = int2(floor(float2(p.x / 0.0334, p.y / 0.050)));
-        float on = step(0.66, rnd(uint(pane.x + 8192), uint(pane.y + 512), salt + 9) * 0.7 + rnd(uid, uint(pane.y + 512), salt + 7) * 0.4);
-        float2 g = abs(fract(float2(p.x / 0.0334, p.y / 0.050)) - 0.5);
-        float glass = on * step(g.x, 0.42) * step(g.y, 0.34);
-        o.mask = 1;
-        o.light = (lit ? 0.08 : 0.0) + glass * (lit ? 1.0 : 0.55) * mix(0.35, 1.0, rnd(uint(pane.x + 8192), uint(pane.y + 512), salt + 11));
-        o.edge = smoothstep(0.045, 0.0, roof - p.y) * 0.60 + (lit ? 0.20 : 0.0) * smoothstep(0.5, 1.0, side / w);
-    }
-    return o;
-}
-
-static float4 skylineAbove(float2 p) {
-    // Glow behind the city, and something enormous standing in it.
-    float glow = exp(-p.y * 0.80) * exp(-p.x * p.x * 0.03) * 0.95;
-    float2 g = (p - float2(1.10, 0.0)) / 1.32;
-    float head = length((g - float2(0, 0.905)) * float2(1.22, 1)) - 0.108;
-    float neck = length(max(abs(g - float2(0, 0.77)) - float2(0.035, 0.06), 0)) - 0.02;
-    float chest = length(max(abs(g - float2(0, 0.30)) - float2(0.15 + 0.05 * g.y, 0.36), 0)) - 0.075;
-    float arms = length(float2(max(abs(abs(g.x) - 0.275 + 0.02 * g.y) - 0.02, 0.0), max(g.y - 0.60, 0.0))) - 0.035;
-    float body = smin(smin(head, neck, 0.05), smin(chest, arms, 0.05), 0.07);
-    float giant = smoothstep(0.018, -0.022, body);
-    float light = glow * mix(1, 0.05, giant), cover = saturate(glow * 2.6 + giant);
-    const float width[3] = { 0.26, 0.38, 0.55 }, base[3] = { 0.22, 0.10, 0.03 }, spread[3] = { 1.00, 0.80, 0.42 };
-    float bend = 0;
-    for (uint i = 0; i < 3; i++) {
-        Tower w = towers(p, width[i], base[i], spread[i], 31 + i * 17);
-        if (w.mask > 0) {
-            float haze = float(2 - i) * 0.5;
-            light = w.light * mix(1.0, 0.45, haze) + glow * 0.14 * haze + w.edge * mix(0.6, 1.2, haze);
-            bend = w.edge * 0.6;
-            cover = 1;
-        }
-    }
-    return float4(light, cover, bend, 0);
-}
-
-static float4 skyline(float2 w) {
-    float2 p = float2(w.x, 0.52 - w.y); // up from the waterline
-    if (p.y >= 0) return skylineAbove(p);
-    // Black water with broken reflections.
-    float depth = -p.y;
-    float2 r = float2(p.x + (noise(float2(p.x * 3, depth * 40)) - 0.5) * 0.12 * saturate(depth * 6), depth * 1.5);
-    float4 c = skylineAbove(r);
-    float broken = 0.25 + 0.75 * noise(float2(p.x * 1.6, depth * 40));
-    return float4(c.x * 0.85 * broken * exp(-depth * 1.9), 0.94, c.z * 0.4, 0);
-}
+float4 skyline(float2 w); // Skyline.metal
 
 // Drawn once per appearance, since nothing in it moves. The rain does.
 fragment float4 hiddenScene(float4 pos [[position]], constant HiddenUniforms &u [[buffer(0)]],
                             constant float2 &pixels [[buffer(1)]], texture2d<float> text [[texture(0)]]) {
     float2 w = u.origin + pos.xy / pixels * u.size;
     float4 c = 0;
-    if (u.withCity) c = skyline(w) * float4(1.2, 1.5, 1, 1);
+    if (u.withCity) c = skyline(w - u.cityCentre);
     float2 m = w - u.machineCentre;
     if (u.withMachine && abs(m.x) < 1.7) c = machine(m);
     // The time sits in front, in a pocket of darkness.

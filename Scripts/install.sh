@@ -26,6 +26,6 @@ for i in {1..10}; do
   sleep 1
 done
 # Running copies keep the old code until their host restarts.
-pkill -x GTRain || true
+pkill -x 'GTRain|GTPipes' || true
 # The wallpaper host caches extensions, including their IDs. It restarts itself.
 killall WallpaperAgent || true

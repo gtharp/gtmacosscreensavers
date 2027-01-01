@@ -86,13 +86,16 @@ final class RainScene: SaverScene {
         let origin = simd_float2(Float(slice.rect.minX), Float(slice.rect.minY))
         let size = simd_float2(Float(slice.rect.width), Float(slice.rect.height))
         let appearance = controls.appearance(at: frame.time, session: session)
-        let amount = (appearance?.amount(at: frame.time) ?? 0) * controls.strength
+        let amount = appearance?.isShowing(at: frame.time) == true ? controls.strength : 0
 
         let common = SliceUniforms(origin: origin, size: size,
                                    canvas: [Float(session.layout.size.width), Float(session.layout.size.height)],
                                    pixels: [Float(target.width), Float(target.height)])
         let u = kit.constant(RainUniforms(slice: common, time: Float(frame.time), hiddenAmount: amount,
                                           glyphCount: Float(atlas.count), oddGlyphStart: Float(atlas.oddStart),
+                                          arriving: Float(frame.time - (appearance?.start ?? 0)),
+                                          drip: Float(appearance?.drip(at: frame.time) ?? -1),
+                                          bend: (appearance?.bend(at: frame.time) ?? 0) * controls.strength,
                                           seed: session.seed, layerCount: UInt32(layers.count)))
 
         if let appearance, amount > 0, clock.update() || drawn != appearance {
@@ -137,14 +140,20 @@ final class RainScene: SaverScene {
         } else if appearance.companion == .city {
             text.y -= 0.36 // in the sky, clear of the rooftops
         }
+        // Each display holds one half of the city. Two side by side show all of it, and
+        // one alone takes the halves in turn.
+        let mine = slices.firstIndex { $0.rect == slice.rect } ?? 0
+        let half = slices.count > 1 ? mine % 2 : appearance.number % 2
+        let city = centre(mine) + [half == 0 ? 16 / 9 : -16 / 9, 0]
         // With a single display the machine comes instead of the time.
         let alone = appearance.companion == .machine && slices.count < 2
         let h = HiddenUniforms(origin: (origin - middle) / unit, size: size / unit,
                                textCentre: alone ? [1000, 0] : text, machineCentre: alone ? centre(pick) : centre((pick + 1) % max(slices.count, 1)),
+                               cityCentre: city,
                                withCity: appearance.companion == .city ? 1 : 0, withMachine: appearance.companion == .machine ? 1 : 0)
-        let half = texel(blurA)
+        let step = texel(blurA)
         kit.fullscreen(hiddenPipeline, to: hidden, constants: [kit.constant(h), kit.constant(1 / texel(hidden))], textures: [clock.texture])
-        kit.fullscreen(blurPipeline, to: blurB, constants: [kit.constant(half), kit.constant(simd_float2(half.x, 0))], textures: [hidden])
-        kit.fullscreen(blurPipeline, to: blurA, constants: [kit.constant(half), kit.constant(simd_float2(0, half.y))], textures: [blurB])
+        kit.fullscreen(blurPipeline, to: blurB, constants: [kit.constant(step), kit.constant(simd_float2(step.x, 0))], textures: [hidden])
+        kit.fullscreen(blurPipeline, to: blurA, constants: [kit.constant(step), kit.constant(simd_float2(0, step.y))], textures: [blurB])
     }
 }

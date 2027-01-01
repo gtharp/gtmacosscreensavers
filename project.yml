@@ -22,6 +22,25 @@ settings:
     ENABLE_USER_SCRIPT_SANDBOXING: YES
     MTL_FAST_MATH: YES
     SWIFT_INCLUDE_PATHS: $(SRCROOT)/Shaders # the module SharedTypes
+targetTemplates:
+  Saver:
+    type: app-extension
+    platform: macOS
+    # Shaders are compiled into each bundle, so each loads its own metallib.
+    sources: [Shells/Common, Shells/Appex, "Shells/${folder}", Shaders]
+    dependencies:
+      - target: SaverEngine
+      - sdk: ScreenSaver.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(SAVERS_ID).${id}
+        SAVER_NAME: ${name}
+        INFOPLIST_FILE: Shells/Appex/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Shells/Appex/Saver.entitlements
+        SWIFT_OBJC_BRIDGING_HEADER: Shells/Appex/ScreenSaverPrivate.h
+        ENABLE_HARDENED_RUNTIME: YES
+        SKIP_INSTALL: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: ""
 targets:
   # Knows nothing about .appex or .saver.
   SaverEngine:
@@ -33,23 +52,11 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: $(SAVERS_ID).engine
         SWIFT_OBJC_INTERFACE_HEADER_NAME: "" # pure Swift; skips a copy script
   GTRain:
-    type: app-extension
-    platform: macOS
-    # Shaders are compiled into each bundle, so each loads its own metallib.
-    sources: [Shells/Common, Shells/Appex, Shells/Rain, Shaders]
-    dependencies:
-      - target: SaverEngine
-      - sdk: ScreenSaver.framework
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: $(SAVERS_ID).rain
-        SAVER_NAME: RAIN
-        INFOPLIST_FILE: Shells/Appex/Info.plist
-        CODE_SIGN_ENTITLEMENTS: Shells/Appex/Saver.entitlements
-        SWIFT_OBJC_BRIDGING_HEADER: Shells/Appex/ScreenSaverPrivate.h
-        ENABLE_HARDENED_RUNTIME: YES
-        SKIP_INSTALL: YES
-        ASSETCATALOG_COMPILER_APPICON_NAME: ""
+    templates: [Saver]
+    templateAttributes: { folder: Rain, id: rain, name: RAIN }
+  GTPipes:
+    templates: [Saver]
+    templateAttributes: { folder: Pipes, id: pipes, name: PIPES }
   GTSavers:
     type: application
     platform: macOS
@@ -57,6 +64,7 @@ targets:
     dependencies:
       - target: SaverEngine
       - target: GTRain
+      - target: GTPipes
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(SAVERS_ID)
