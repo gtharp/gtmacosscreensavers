@@ -6,6 +6,8 @@ public final class SaverSession {
     public let seed: UInt32
     public let start: CFTimeInterval
     public internal(set) var layout: CanvasLayout
+    /// Simulation state every display draws from, made by the first scene to need it.
+    var world: AnyObject?
 
     init(number: Int, seed: UInt32, start: CFTimeInterval, layout: CanvasLayout) {
         (self.number, self.seed, self.start, self.layout) = (number, seed, start, layout)

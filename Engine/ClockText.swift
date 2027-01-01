@@ -1,0 +1,97 @@
+import AppKit
+import Metal
+
+/// The current time and date as a texture for the rain to hide: letters in red,
+/// a wide soft halo in green. Redrawn when the minute changes.
+final class ClockText {
+    private static let width = 1024, height = 512
+    private let textures: [any MTLTexture]
+    private var current = 0
+    private var shown = ""
+    private let time = DateFormatter(), date = DateFormatter()
+
+    var allocations: [any MTLAllocation] { textures }
+    /// Safe to bind even before anything is drawn.
+    var texture: any MTLTexture { textures[current] }
+
+    init(gpu: GPU) throws {
+        let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rg8Unorm, width: Self.width, height: Self.height, mipmapped: false)
+        d.storageMode = .shared
+        d.usage = .shaderRead
+        // One more than the GPU can still be reading.
+        textures = try (0...framesInFlight).map { _ in
+            guard let t = gpu.device.makeTexture(descriptor: d) else { throw EngineError.allocation("clock") }
+            return t
+        }
+        time.setLocalizedDateFormatFromTemplate("jmm") // 12 or 24 hour, as set on this Mac
+        time.amSymbol = ""
+        time.pmSymbol = ""
+        date.setLocalizedDateFormatFromTemplate("EEEdMMM")
+    }
+
+    /// True when the text changed.
+    func update(_ now: Date = .now) -> Bool {
+        let clock = time.string(from: now).trimmingCharacters(in: .whitespaces)
+        let day = date.string(from: now).uppercased().replacingOccurrences(of: ",", with: "")
+        guard clock + day != shown else { return false }
+        shown = clock + day
+        current = (current + 1) % textures.count
+        draw(clock, day)
+        return true
+    }
+
+    private func draw(_ clock: String, _ day: String) {
+        let w = Self.width, h = Self.height
+        var ink = [UInt8](repeating: 0, count: w * h)
+        ink.withUnsafeMutableBytes { raw in
+            guard let ctx = CGContext(data: raw.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w,
+                                      space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return }
+            /// Fills `box`, in pixels from the bottom left.
+            func line(_ text: String, _ box: CGRect, _ weight: NSFont.Weight) {
+                let font = NSFont.monospacedDigitSystemFont(ofSize: 200, weight: weight)
+                let string = NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: NSColor.white, .kern: 8])
+                let line = CTLineCreateWithAttributedString(string)
+                let b = CTLineGetBoundsWithOptions(line, .useGlyphPathBounds)
+                guard b.width > 0 else { return }
+                let s = min(box.width / b.width, box.height / b.height)
+                ctx.saveGState()
+                ctx.translateBy(x: box.midX, y: box.midY)
+                ctx.scaleBy(x: s, y: s)
+                ctx.textPosition = CGPoint(x: -b.midX, y: -b.midY)
+                CTLineDraw(line, ctx)
+                ctx.restoreGState()
+            }
+            line(clock, CGRect(x: 112, y: 215, width: 800, height: 255), .heavy)
+            line(day, CGRect(x: 112, y: 40, width: 800, height: 130), .heavy)
+        }
+        let letters = Self.blurred(ink, w, h, 3), halo = Self.blurred(ink, w, h, 26)
+        var out = [UInt8](repeating: 0, count: w * h * 2)
+        for i in 0..<w * h {
+            out[i * 2] = letters[i]
+            out[i * 2 + 1] = halo[i]
+        }
+        textures[current].replace(region: MTLRegionMake2D(0, 0, w, h), mipmapLevel: 0, withBytes: out, bytesPerRow: w * 2)
+    }
+
+    /// Two passes of a running box blur in each direction.
+    private static func blurred(_ source: [UInt8], _ w: Int, _ h: Int, _ r: Int) -> [UInt8] {
+        var a = source, b = source
+        func pass(_ count: Int, _ lines: Int, _ step: Int, _ lineStep: Int) {
+            for l in 0..<lines {
+                let o = l * lineStep
+                var sum = 0
+                for i in -r...r { sum += Int(a[o + min(max(i, 0), count - 1) * step]) }
+                for i in 0..<count {
+                    b[o + i * step] = UInt8(sum / (2 * r + 1))
+                    sum += Int(a[o + min(i + r + 1, count - 1) * step]) - Int(a[o + max(i - r, 0) * step])
+                }
+            }
+            swap(&a, &b)
+        }
+        for _ in 0..<2 {
+            pass(w, h, 1, w)
+            pass(h, w, w, 1)
+        }
+        return a
+    }
+}

@@ -1,12 +1,14 @@
 import Metal
 import CoreGraphics
 
-public enum SceneKind: Sendable {
-    case testPattern
+public enum SceneKind: String, Sendable {
+    case testPattern, rain, pipes
 
-    func make(gpu: GPU, slice: DisplaySlice, session: SaverSession, format: MTLPixelFormat) throws -> any SaverScene {
+    func make(gpu: GPU, slice: DisplaySlice, session: SaverSession, format: MTLPixelFormat, pixels: CGSize) throws -> any SaverScene {
         switch self {
         case .testPattern: try TestPatternScene(gpu: gpu, slice: slice, session: session, format: format)
+        case .pipes: try PipesScene(gpu: gpu, slice: slice, session: session, format: format, pixels: pixels)
+        case .rain: try RainScene(gpu: gpu, slice: slice, session: session, format: format, pixels: pixels)
         }
     }
 }

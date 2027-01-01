@@ -4,7 +4,11 @@
 
 Two native macOS screensavers, PIPES and RAIN, in Swift and Metal 4. Apple silicon, macOS 26 or later.
 
-**Status:** step 0 of 5. A test pattern runs as a real screensaver on both monitors. PIPES and RAIN come next.
+**Status:** step 1 of 5 done: both looks are approved and run in `GT Savers.app`. The installed screensaver is still the step 0 test pattern.
+
+RAIN has two modes. Plain is only rain. In Time the time and date surface about once a minute, every third time with a city and every seventh with a machine skull. PIPES uses the Midnight palette.
+
+Stills: `GT Savers --still <folder> --saver rain|pipes --time 60 --seed 7 --show none|city|machine --strength 0.55 --palette 0`. `--show` brings up the time, with that beside it. Add `--frames 90` to time the GPU. `--clip out.mp4 --seconds 20` makes a movie instead.
 
 ## Layout
 

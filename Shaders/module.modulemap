@@ -1,0 +1,4 @@
+module SharedTypes {
+    header "SharedTypes.h"
+    export *
+}

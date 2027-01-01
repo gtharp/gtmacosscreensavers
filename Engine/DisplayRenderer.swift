@@ -37,7 +37,7 @@ final class DisplayRenderer: NSObject, @MainActor CAMetalDisplayLinkDelegate {
         refreshRate = max(slice.refreshRate, 1)
         refreshesPerFrame = max(1, Int((Double(refreshRate) / Double(Self.frameRate)).rounded()))
         stats = FrameStats(label: "s\(session.number) \(slice.name)")
-        scene = try kind.make(gpu: gpu, slice: slice, session: session, format: displayFormat)
+        scene = try kind.make(gpu: gpu, slice: slice, session: session, format: displayFormat, pixels: pixels)
 
         let device = gpu.device
         guard let queue = device.makeMTL4CommandQueue(), let commands = device.makeCommandBuffer(),

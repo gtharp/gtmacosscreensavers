@@ -53,6 +53,12 @@ public final class EngineView: NSView {
     public override func setFrameSize(_ newSize: NSSize) {
         super.setFrameSize(newSize)
         fitMetalLayer()
+        // Stretch while a window is dragged, then draw at the new size.
+        if !inLiveResize { configure() }
+    }
+
+    public override func viewDidEndLiveResize() {
+        super.viewDidEndLiveResize()
         configure()
     }
 
@@ -153,7 +159,7 @@ public final class EngineView: NSView {
             observers.append((center, token))
         }
         on(.default, NSWindow.didChangeScreenNotification, window) { $0.configure() }
-        on(.default, NSWindow.didResizeNotification, window) { $0.configure() }
+        on(.default, NSWindow.didResizeNotification, window) { if !$0.inLiveResize { $0.configure() } }
         on(.default, NSApplication.didChangeScreenParametersNotification) { $0.configure() }
 
         let workspace = NSWorkspace.shared.notificationCenter
