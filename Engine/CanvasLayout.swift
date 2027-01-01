@@ -15,20 +15,65 @@ public struct DisplaySlice: Equatable, Sendable {
     public var hasRightNeighbour = false
 }
 
+/// How several displays share the picture.
+public enum Arrangement: String, CaseIterable, Sendable {
+    /// One picture across all of them.
+    case span
+    /// The same picture on each.
+    case mirror
+    /// A different picture on each.
+    case independent
+}
+
+/// Settings for the displays. The app writes them and the sandboxed savers read them.
+public final class DisplayControls {
+    public static let shared = DisplayControls()
+    public var arrangement = Arrangement.span
+    /// Width of the frame between two displays, for the picture to pass behind.
+    public var gapMM: CGFloat = 12
+
+    private init() { load() }
+
+    func load() {
+        arrangement = sharedSettings?.string(forKey: "displays.arrangement").flatMap(Arrangement.init) ?? .span
+        gapMM = (sharedSettings?.object(forKey: "displays.gap") as? NSNumber).map { CGFloat($0.doubleValue) } ?? 12
+    }
+
+    /// Saves, and redraws any preview.
+    public func save() {
+        sharedSettings?.set(arrangement.rawValue, forKey: "displays.arrangement")
+        sharedSettings?.set(Double(gapMM), forKey: "displays.gap")
+        NotificationCenter.default.post(name: .displayControlsChanged, object: nil)
+    }
+}
+
+extension Notification.Name { static let displayControlsChanged = Notification.Name("displayControlsChanged") }
+
+/// In the app group, whose name the app and both savers carry in their Info.plist.
+let sharedSettings = UserDefaults(suiteName: Bundle.main.object(forInfoDictionaryKey: "SaversGroup") as? String)
+
 /// All displays joined into one canvas, with the physical bezel gap opened up
 /// between neighbours.
 public struct CanvasLayout: Equatable, Sendable {
     public var slices: [DisplaySlice]
     public var size: CGSize
     public var gapMM: CGFloat
+    public var arrangement: Arrangement
 
-    public static func current(gapMM: CGFloat) -> CanvasLayout {
-        CanvasLayout(screens: NSScreen.screens.map(Self.describe), gapMM: gapMM)
+    public static func current() -> CanvasLayout {
+        let c = DisplayControls.shared
+        return CanvasLayout(screens: NSScreen.screens.map(Self.describe), gapMM: c.arrangement == .span ? c.gapMM : 0, arrangement: c.arrangement)
+    }
+
+    /// One display with a canvas to itself.
+    init(only slice: DisplaySlice) {
+        (slices, size, gapMM, arrangement) = ([slice], slice.rect.size, 0, .span)
     }
 
     /// `screens` arrive with AppKit frames (y up) in `rect`.
-    init(screens: [DisplaySlice], gapMM: CGFloat) {
+    init(screens: [DisplaySlice], gapMM: CGFloat, arrangement: Arrangement = .span) {
         self.gapMM = gapMM
+        self.arrangement = arrangement
         let frames = screens.map(\.rect)
         let bounds = frames.reduce(CGRect.null) { $0.union($1) }
         let edge: CGFloat = 2 // tolerance, in points

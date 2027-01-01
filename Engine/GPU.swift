@@ -7,12 +7,14 @@ final class GPU {
     let library: any MTLLibrary
     let compiler: any MTL4Compiler
 
-    private static weak var live: GPU?
+    private struct Weak { weak var gpu: GPU? }
+    private static var live: [String: Weak] = [:]
 
+    /// Each saver's bundle carries only its own shaders.
     static func shared(bundle: Bundle) throws -> GPU {
-        if let live { return live }
+        if let gpu = live[bundle.bundlePath]?.gpu { return gpu }
         let gpu = try GPU(bundle: bundle)
-        live = gpu
+        live[bundle.bundlePath] = Weak(gpu: gpu)
         return gpu
     }
 

@@ -7,7 +7,7 @@ import Synchronization
 struct GlyphAtlas {
     nonisolated static let width = 48, height = 72 // a 2:3 cell
     private nonisolated static let oversample = 4
-    private nonisolated static let spread = 8.0 // distance covered either side of an edge, in texels
+    private nonisolated static let spread: Float = 8 // distance covered either side of an edge, in texels
 
     /// Half-width katakana, digits and symbols, all mirrored.
     private static let common = "ｦｱｳｴｵｶｷｹｺｻｼｽｾｿﾀﾂﾃﾅﾆﾇﾈﾊﾋﾎﾏﾐﾑﾒﾓﾔﾕﾗﾘﾜｲｸﾁﾄﾉﾌﾍﾖﾙﾚﾛﾝ012345789Z:.=*+-<>¦|ç"
@@ -47,6 +47,8 @@ struct GlyphAtlas {
             }
         }
         texture = t
+        // Hand the working memory straight back, or it stays ours for the whole run.
+        malloc_zone_pressure_relief(nil, 0)
     }
 
     private nonisolated static func distanceField(of glyph: String) -> [UInt8] {
@@ -71,7 +73,7 @@ struct GlyphAtlas {
         }
         let inside = squaredDistances(w, h) { pixels[$0] < 128 }
         let outside = squaredDistances(w, h) { pixels[$0] >= 128 }
-        let reach = spread * Double(oversample)
+        let reach = spread * Float(oversample)
         var out = [UInt8](repeating: 0, count: width * height)
         for y in 0..<height {
             for x in 0..<width {
@@ -85,17 +87,17 @@ struct GlyphAtlas {
 
     /// Exact squared distance from every pixel to the nearest seed (Felzenszwalb
     /// and Huttenlocher's two-pass method).
-    private nonisolated static func squaredDistances(_ w: Int, _ h: Int, seed: (Int) -> Bool) -> [Double] {
-        let far = 1e12
+    private nonisolated static func squaredDistances(_ w: Int, _ h: Int, seed: (Int) -> Bool) -> [Float] {
+        let far: Float = 1e12
         var grid = (0..<w * h).map { seed($0) ? 0 : far }
         func pass(_ n: Int, _ start: Int, _ step: Int) {
-            var f = [Double](repeating: 0, count: n)
+            var f = [Float](repeating: 0, count: n)
             for i in 0..<n { f[i] = grid[start + i * step] }
-            var v = [Int](repeating: 0, count: n), z = [Double](repeating: 0, count: n + 1)
+            var v = [Int](repeating: 0, count: n), z = [Float](repeating: 0, count: n + 1)
             var k = 0
             z[0] = -far; z[1] = far
             for q in 1..<n {
-                func cross(_ p: Int) -> Double { ((f[q] + Double(q * q)) - (f[p] + Double(p * p))) / Double(2 * q - 2 * p) }
+                func cross(_ p: Int) -> Float { ((f[q] + Float(q * q)) - (f[p] + Float(p * p))) / Float(2 * q - 2 * p) }
                 var s = cross(v[k])
                 while s <= z[k], k > 0 { k -= 1; s = cross(v[k]) }
                 k += 1
@@ -103,8 +105,8 @@ struct GlyphAtlas {
             }
             k = 0
             for q in 0..<n {
-                while z[k + 1] < Double(q) { k += 1 }
-                grid[start + q * step] = Double((q - v[k]) * (q - v[k])) + f[v[k]]
+                while z[k + 1] < Float(q) { k += 1 }
+                grid[start + q * step] = Float((q - v[k]) * (q - v[k])) + f[v[k]]
             }
         }
         for x in 0..<w { pass(h, x, w) }

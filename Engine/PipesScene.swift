@@ -25,8 +25,6 @@ final class PipesScene: SaverScene {
     private let bloom: [any MTLTexture]
 
     private static let nearPlane: Float = 6, farPlane: Float = 70, distance: Float = 33
-    /// Drawn no taller than this, then enlarged to the display with the edges kept crisp.
-    private static let tallest = 1620.0
     private static let halfHeight: Float = 0.198 // tangent of half the vertical view
 
     /// `samples` and `sampleDepth` are left out: memoryless textures have no memory
@@ -94,8 +92,7 @@ final class PipesScene: SaverScene {
             return Mesh(indices: b, count: indices.count)
         }
 
-        let scale = min(1, Self.tallest / pixels.height)
-        let w = Int((pixels.width * scale).rounded()), h = Int((pixels.height * scale).rounded())
+        let w = Int(pixels.width), h = Int(pixels.height)
         func multisampled(_ f: MTLPixelFormat) throws -> any MTLTexture {
             let d = MTLTextureDescriptor()
             d.textureType = .type2DMultisample
@@ -107,9 +104,9 @@ final class PipesScene: SaverScene {
             return t
         }
         samples = try multisampled(hdr)
-        sampleDepth = try multisampled(.depth32Float)
+        sampleDepth = try multisampled(.depth16Unorm)
         colour = try gpu.texture(hdr, w, h)
-        depth = try gpu.texture(.depth32Float, w, h)
+        depth = try gpu.texture(.depth16Unorm, w, h)
         packed = try gpu.texture(.rgba16Float, w / 2, h / 2)
         soft = try gpu.texture(.rgba16Float, w / 2, h / 2)
         shadow = try gpu.texture(.depth16Unorm, 4096, 2048)

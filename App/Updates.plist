@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key><string>com.gtharp.gtsavers.updates</string>
+	<key>BundleProgram</key><string>Contents/MacOS/GT Savers</string>
+	<key>ProgramArguments</key>
+	<array><string>GT Savers</string><string>--check-for-updates</string></array>
+	<!-- Mondays at 11, or when the Mac next wakes. It looks once and quits. -->
+	<key>StartCalendarInterval</key>
+	<dict><key>Weekday</key><integer>1</integer><key>Hour</key><integer>11</integer><key>Minute</key><integer>0</integer></dict>
+	<key>ProcessType</key><string>Background</string>
+</dict>
+</plist>

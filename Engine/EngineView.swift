@@ -20,7 +20,7 @@ public final class EngineView: NSView {
     /// Made per renderer and removed with it: a Metal layer keeps about 130 MB of
     /// frames for as long as it lives.
     private var metalLayer: CAMetalLayer?
-    private var configured: (slice: DisplaySlice, pixels: CGSize)?
+    private var configured: (slice: DisplaySlice, pixels: CGSize, layout: CanvasLayout)?
     private var paused = false
     private var screensAsleep = false
     /// Another view on the same display is in front of this one.
@@ -119,22 +119,22 @@ public final class EngineView: NSView {
             Log.life.notice("no screen yet for \(NSStringFromRect(window.frame), privacy: .public)")
             return
         }
-        // Native pixels when filling a display; only what is needed in a preview.
+        // All a display's pixels when filling it; only what is needed in a preview.
         let fills = fixedSlice == nil && bounds.width > slice.rect.width * 0.9
-        let pixels = fills ? slice.nativePixels : convertToBacking(bounds).size
-        if let configured, configured.slice == slice, configured.pixels == pixels { return }
+        let pixels = kind.drawnSize(fills ? slice.nativePixels : convertToBacking(bounds).size)
+        if let configured, configured.slice == slice, configured.pixels == pixels, configured.layout == session.layout { return }
 
         dropRenderer()
         let began = CACurrentMediaTime()
         do {
-            let metalLayer = CAMetalLayer()
+            let metalLayer = CAMetalLayer(), part = session.part(for: slice)
             let new = try DisplayRenderer(layer: metalLayer, gpu: .shared(bundle: bundle), kind: kind,
-                                          session: session, slice: slice, pixels: pixels)
+                                          session: part.session, slice: part.slice, pixels: pixels)
             renderer = new
             self.metalLayer = metalLayer
             layer?.addSublayer(metalLayer)
             fitMetalLayer()
-            configured = (slice, pixels)
+            configured = (slice, pixels, session.layout)
             Log.life.notice("""
             session \(session.number, privacy: .public) on \(slice.name, privacy: .public): view \(NSStringFromSize(self.bounds.size), privacy: .public) pt, \
             window \(NSStringFromRect(window.frame), privacy: .public), drawing \(NSStringFromSize(pixels), privacy: .public) px, slice \(NSStringFromRect(slice.rect), privacy: .public), \
@@ -190,6 +190,14 @@ public final class EngineView: NSView {
         on(.default, NSWindow.didChangeScreenNotification, window) { $0.configure() }
         on(.default, NSWindow.didResizeNotification, window) { if !$0.inLiveResize { $0.configure() } }
         on(.default, NSApplication.didChangeScreenParametersNotification) { $0.configure() }
+        on(.default, .displayControlsChanged) { $0.configure() }
+        if fixedSlice != nil {
+            // A preview nobody can see costs nothing.
+            on(.default, NSWindow.didChangeOcclusionStateNotification, window) {
+                let seen = $0.window?.occlusionState.contains(.visible) == true
+                if seen, !$0.screensAsleep { $0.renderer?.start() } else { $0.renderer?.stop() }
+            }
+        }
 
         let workspace = NSWorkspace.shared.notificationCenter
         on(workspace, NSWorkspace.screensDidSleepNotification) {
