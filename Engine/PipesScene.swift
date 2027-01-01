@@ -3,7 +3,7 @@ internal import SharedTypes
 import simd
 
 /// Draws one display's slice of the pipe world: neighbourhood volume, shadow
-/// map, lit pass with 4x MSAA, then focus blur, bloom and tone mapping.
+/// map, wall shadows, lit pass with 4x MSAA, then focus blur, bloom and tone mapping.
 final class PipesScene: SaverScene {
     let framesPerSecond = 60
 
@@ -14,24 +14,26 @@ final class PipesScene: SaverScene {
 
     private let volumePipeline: any MTLComputePipelineState
     private let shadowPipeline, pipePipeline, glassPipeline, wallPipeline: any MTLRenderPipelineState
-    private let softPipeline, downPipeline, upPipeline, finishPipeline: any MTLRenderPipelineState
+    private let wallLightPipeline, packPipeline, softPipeline, downPipeline, upPipeline, finishPipeline: any MTLRenderPipelineState
     private let depthWrite, depthTest: any MTLDepthStencilState
 
     /// Index grids for each shape: rings along the piece, sides around it.
     private struct Mesh { var indices: any MTLBuffer; var count: Int }
     private let meshes: [Mesh]
 
-    private let samples, sampleDepth, colour, depth, soft, volume, shadow: any MTLTexture
+    private let samples, sampleDepth, colour, depth, packed, soft, volume, shadow, wallLight: any MTLTexture
     private let bloom: [any MTLTexture]
 
     private static let nearPlane: Float = 6, farPlane: Float = 70, distance: Float = 33
+    /// Drawn no taller than this, then enlarged to the display with the edges kept crisp.
+    private static let tallest = 1620.0
     private static let halfHeight: Float = 0.198 // tangent of half the vertical view
 
     /// `samples` and `sampleDepth` are left out: memoryless textures have no memory
     /// to make resident.
     var allocations: [any MTLAllocation] {
         kit.allocations + world.allocations + meshes.map(\.indices)
-            + [colour, depth, soft, volume, shadow] + bloom
+            + [colour, depth, packed, soft, volume, shadow, wallLight] + bloom
     }
 
     init(gpu: GPU, slice: DisplaySlice, session: SaverSession, format: MTLPixelFormat, pixels: CGSize) throws {
@@ -61,6 +63,8 @@ final class PipesScene: SaverScene {
             $0.colorAttachments[0].sourceRGBBlendFactor = .one
             $0.colorAttachments[0].destinationRGBBlendFactor = .source1Color
         }
+        wallLightPipeline = try gpu.fullscreenPipeline(fragment: "wallLightFragment", format: .r8Unorm)
+        packPipeline = try gpu.fullscreenPipeline(fragment: "pipesPack", format: .rgba16Float)
         softPipeline = try gpu.fullscreenPipeline(fragment: "pipesSoft", format: .rgba16Float)
         downPipeline = try gpu.fullscreenPipeline(fragment: "bloomDown", format: hdr)
         upPipeline = try gpu.fullscreenPipeline(fragment: "bloomUp", format: hdr, additive: true)
@@ -76,12 +80,12 @@ final class PipesScene: SaverScene {
         depthWrite = try depthState(write: true)
         depthTest = try depthState(write: false)
 
-        // Rings per shape must match pipePoint in Pipes.metal. All have 40 sides.
-        meshes = try [1, 12, 20, 7].map { rings in
+        // Must match ringsOf and sidesOf in Pipes.metal.
+        meshes = try [(1, 20), (10, 20), (16, 32), (7, 24)].map { rings, sides in
             var indices: [UInt16] = []
             for r in 0..<rings {
-                for s in 0..<40 {
-                    let a = UInt16(r * 41 + s), b = a + 41
+                for s in 0..<sides {
+                    let a = UInt16(r * (sides + 1) + s), b = a + UInt16(sides + 1)
                     indices += [a, b, a + 1, a + 1, b, b + 1]
                 }
             }
@@ -90,7 +94,8 @@ final class PipesScene: SaverScene {
             return Mesh(indices: b, count: indices.count)
         }
 
-        let w = Int(pixels.width), h = Int(pixels.height)
+        let scale = min(1, Self.tallest / pixels.height)
+        let w = Int((pixels.width * scale).rounded()), h = Int((pixels.height * scale).rounded())
         func multisampled(_ f: MTLPixelFormat) throws -> any MTLTexture {
             let d = MTLTextureDescriptor()
             d.textureType = .type2DMultisample
@@ -105,8 +110,10 @@ final class PipesScene: SaverScene {
         sampleDepth = try multisampled(.depth32Float)
         colour = try gpu.texture(hdr, w, h)
         depth = try gpu.texture(.depth32Float, w, h)
+        packed = try gpu.texture(.rgba16Float, w / 2, h / 2)
         soft = try gpu.texture(.rgba16Float, w / 2, h / 2)
-        shadow = try gpu.texture(.depth32Float, 4096, 2048)
+        shadow = try gpu.texture(.depth16Unorm, 4096, 2048)
+        wallLight = try gpu.texture(.r8Unorm, Int(world.grid.x / 2 + 8) * 40, 480)
         bloom = try (1...6).map { try gpu.texture(hdr, w >> $0, h >> $0) }
 
         let v = MTLTextureDescriptor()
@@ -123,7 +130,7 @@ final class PipesScene: SaverScene {
         kit.begin(commands, slot: frame.slot)
         world.advance(to: frame.time)
         let phase = world.phase(at: frame.time)
-        let uniforms = uniforms(time: frame.time, local: phase.local, dissolve: phase.dissolve, target: target)
+        let uniforms = uniforms(time: frame.time, local: phase.local, dissolve: phase.dissolve)
         let u = kit.constant(uniforms), finishes = kit.constants(world.palette.finishes)
 
         kit.compute(volumePipeline, width: volume.width, height: volume.height, depth: volume.depth,
@@ -160,6 +167,8 @@ final class PipesScene: SaverScene {
             drawPieces(e, glass: false)
         }
 
+        kit.fullscreen(wallLightPipeline, to: wallLight, constants: [u, kit.constant(texel(wallLight))], textures: [shadow])
+
         let pass = MTL4RenderPassDescriptor()
         pass.colorAttachments[0].texture = samples
         pass.colorAttachments[0].resolveTexture = colour
@@ -171,23 +180,26 @@ final class PipesScene: SaverScene {
         pass.depthAttachment.clearDepth = 1
         pass.depthAttachment.storeAction = .multisampleResolve
         pass.depthAttachment.depthResolveFilter = .min
-        kit.render(pass, constants: [u, u, finishes], textures: [volume, shadow]) { e in
+        kit.render(pass, constants: [u, u, finishes], textures: [volume, shadow, wallLight]) { e in
+            e.setFrontFacing(.clockwise)
             e.setDepthStencilState(depthWrite)
             e.setRenderPipelineState(pipePipeline)
+            e.setCullMode(.back)
             drawPieces(e, glass: false)
+            e.setCullMode(.none)
             e.setRenderPipelineState(wallPipeline)
             e.drawPrimitives(primitiveType: .triangle, vertexStart: 0, vertexCount: 6)
             e.setRenderPipelineState(glassPipeline)
             e.setDepthStencilState(depthTest)
             // Far walls of the tubes, then near ones.
-            e.setFrontFacing(.counterClockwise)
             for side in [MTLCullMode.front, .back] {
                 e.setCullMode(side)
                 drawPieces(e, glass: true)
             }
         }
 
-        kit.fullscreen(softPipeline, to: soft, constants: [u], textures: [colour, depth])
+        kit.fullscreen(packPipeline, to: packed, constants: [u], textures: [colour, depth])
+        kit.fullscreen(softPipeline, to: soft, constants: [u], textures: [packed])
         var source: any MTLTexture = colour
         for level in bloom {
             kit.fullscreen(downPipeline, to: level, constants: [kit.constant(texel(level))], textures: [source])
@@ -197,14 +209,15 @@ final class PipesScene: SaverScene {
             kit.fullscreen(upPipeline, to: bloom[i], constants: [kit.constant(texel(bloom[i]))],
                            textures: [bloom[i + 1]], load: .load)
         }
-        kit.fullscreen(finishPipeline, to: target, constants: [u], textures: [colour, soft, bloom[0], depth])
+        let screen = kit.constant(simd_float2(Float(target.width), Float(target.height)))
+        kit.fullscreen(finishPipeline, to: target, constants: [u, screen], textures: [colour, soft, bloom[0], depth])
     }
 
     private func texel(_ t: any MTLTexture) -> simd_float2 { [1 / Float(t.width), 1 / Float(t.height)] }
 
     // MARK: - Camera
 
-    private func uniforms(time: Double, local: Double, dissolve: Double, target: any MTLTexture) -> PipesUniforms {
+    private func uniforms(time: Double, local: Double, dissolve: Double) -> PipesUniforms {
         // A slow drift, the same for every display.
         let t = Float(time)
         let eye = SIMD3<Float>(sin(t * 0.045) * 2.6, 1.3 + sin(t * 0.031 + 1) * 1.1, Self.distance + sin(t * 0.027) * 1.0)
@@ -230,7 +243,7 @@ final class PipesScene: SaverScene {
                              camera: .init(eye, 1), lightDirection: .init(sun, 0),
                              wall: .init(palette.wall, -Float(world.grid.z) / 2 - 1.6), tint: .init(palette.tint, 1),
                              grid: .init(world.grid.x, world.grid.y, world.grid.z, 0),
-                             pixels: [Float(target.width), Float(target.height)], time: Float(local), dissolve: Float(dissolve),
+                             pixels: [Float(colour.width), Float(colour.height)], time: Float(local), dissolve: Float(dissolve),
                              focus: Self.distance - 1.5, near: n, far: f, fade: Float(min(local / 1.5, 1)))
     }
 

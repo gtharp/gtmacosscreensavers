@@ -15,6 +15,30 @@ static float shadowMass(float2 p, float t, uint seed) {
     return smoothstep(0.24, 0.62, n);
 }
 
+static uint saltOf(constant RainUniforms &u, constant RainLayer &layer) { return u.seed + layer.index * 7919; }
+
+// A hidden scene rains in and later rains away. Each column has its own moment for
+// both, and moves in strands of eight characters.
+static float moment(int2 cell, uint salt, uint way) {
+    uint col = uint(cell.x + 32768);
+    float own = rnd(col, salt, way);
+    uint strand = uint(cell.y + 32768 + int(own * 97)) / 8;
+    return mix(rnd(col, strand, salt + way), own, 0.77);
+}
+// In seconds. Must fit within fill and drip in RainControls.swift.
+constant float arrivalSpan = 4.2, leavingSpan = 3.0, leavingEnd = 5.0;
+static float lands(int2 cell, uint salt) { return 0.5 + arrivalSpan * moment(cell, salt, 41); }
+static float letsGo(int2 cell, uint salt) { return leavingSpan * moment(cell, salt, 32); }
+
+// How firmly a character holds its place in the scene. It lands faintly, then
+// clears as more rain runs over it.
+static float held(int2 cell, uint salt, constant RainUniforms &u) {
+    float here = u.arriving - lands(cell, salt);
+    if (here <= 0) return 0;
+    float k = 0.45 * smoothstep(0.0, 0.15, here) + 0.55 * smoothstep(0.1, 1.6, here);
+    return u.drip < 0 ? k : k * (1 - smoothstep(0.0, 0.15, u.drip - letsGo(cell, salt)));
+}
+
 // One pass per sheet: brightness, head, character for every cell.
 kernel void rainCells(uint2 id [[thread_position_in_grid]],
                       constant RainUniforms &u [[buffer(0)]], constant RainLayer &layer [[buffer(1)]],
@@ -24,11 +48,11 @@ kernel void rainCells(uint2 id [[thread_position_in_grid]],
     float2 p = (float2(cell) + 0.5) * layer.cell;
     // Never drawn while nothing is showing, so it must not be read then.
     float4 h = u.hiddenAmount > 0 ? hidden.sample(linearClamp, (p - u.slice.origin) / u.slice.size) : 0;
-    float pull = saturate(u.hiddenAmount * h.y) * layer.hiddenPull;
     float light = saturate(h.x);
 
     uint col = uint(cell.x + 32768), row = uint(cell.y + 32768);
-    uint salt = u.seed + layer.index * 7919;
+    uint salt = saltOf(u, layer);
+    float pull = saturate(u.hiddenAmount * h.y) * layer.hiddenPull * (u.hiddenAmount > 0 ? held(cell, salt, u) : 0);
     // Lit surfaces hold the rain longer; dark ones let it die.
     float trailScale = mix(1.0, mix(0.35, 2.4, light), pull);
     float density = mix(layer.density, mix(0.30, 1.0, light), pull * 0.8);
@@ -65,6 +89,39 @@ kernel void rainCells(uint2 id [[thread_position_in_grid]],
     // Anything brighter than lit, such as an eye, burns white.
     head = max(head, pull * saturate(h.x - 1.0) * mix(0.55, 1.0, shimmer));
 
+    // Characters on their way down through this cell, to their place in the scene or
+    // from it. Found by looking along the column, so nothing is stored between frames.
+    bool leaving = u.drip > 0, coming = u.hiddenAmount > 0 && u.arriving < arrivalSpan + 0.5;
+    if ((leaving || coming) && layer.hiddenPull > 0) {
+        float speed = layer.speed * mix(0.9, 1.9, rnd(col, salt, 33));
+        // One that is arriving has its place below here. One that is leaving had it above.
+        int reach = leaving ? min(int(speed * u.drip) + 1, 72) : int(speed * 1.9) + 1;
+        for (int k = 0; k <= reach; k++) {
+            int2 place = cell + int2(0, leaving ? -k : k);
+            float behind, strength; // how many rows past this cell it is, and how bright
+            if (leaving) {
+                float since = u.drip - letsGo(place, salt);
+                if (since <= 0) continue;
+                behind = speed * since * since / (since + 0.4) - k; // gathers pace
+                strength = saturate(1.5 - since / 1.9) * saturate((leavingEnd - u.drip) / 0.8);
+            } else {
+                float left = lands(place, salt) - u.arriving;
+                // Its trail keeps running down for a moment after it lands.
+                if (left < -0.5 || left > 1.9) continue;
+                behind = k - speed * max(left, 0.0);
+                strength = saturate((1.9 - left) / 0.8) * saturate(1 + left * 2);
+            }
+            if (behind < 0 || behind > 10) continue;
+            float2 at = (float2(place) + 0.5) * layer.cell - u.slice.origin;
+            if (at.y < 0 || at.y > u.slice.size.y) break;
+            float4 f = hidden.sample(linearClamp, at / u.slice.size);
+            float lit = saturate(u.hiddenAmount * f.y) * saturate(f.x) * layer.hiddenPull * strength;
+            b = max(b, lit * pow(1 - behind / 10, 1.5) * mix(0.55, 1.1, grain));
+            float tip = step(0.94, rnd(col, uint(place.y + 32768), salt + 34));
+            head = max(head, lit * tip * smoothstep(1.4, 0.4, behind));
+        }
+    }
+
     // Characters change now and then, faster near a head.
     float rate = mix(0.12, 1.6, pow(rnd(col, row, salt + 22), 3.0)) + head * 9;
     uint tick = uint(u.time * rate + rnd(col, row, salt + 23) * 16);
@@ -89,7 +146,7 @@ static float3 glyphs(float2 pos, float2 pixels, constant RainUniforms &u, consta
     float scale = pixels.x / u.slice.size.x; // pixels per point
     bool showing = u.hiddenAmount > 0;
     float4 h = showing ? hidden.sample(linearClamp, uv) : 0;
-    float2 flow = showing ? bend.sample(linearClamp, uv).zw * float2(-17, 9) * u.hiddenAmount : 0;
+    float2 flow = showing ? bend.sample(linearClamp, uv).zw * float2(-17, 9) * u.bend : 0;
     float3 c = 0;
     for (uint i = 0; i < u.layerCount; i++) {
         constant RainLayer &layer = layers[i];
@@ -103,7 +160,7 @@ static float3 glyphs(float2 pos, float2 pixels, constant RainUniforms &u, consta
         float soft = 0.5 + layer.softness * scale / 1.5; // set for a native 4K panel
         float ink = smoothstep(-soft, soft, d);
         // Shade within the character too, so forms are finer than the grid.
-        float shade = mix(1.0, 0.25 + 1.25 * saturate(h.x), saturate(u.hiddenAmount * h.y) * layer.hiddenPull * 0.85);
+        float shade = mix(1.0, 0.25 + 1.25 * saturate(h.x), saturate(u.hiddenAmount * h.y) * layer.hiddenPull * 0.85 * (showing ? held(cell, saltOf(u, layer), u) : 0));
         c += phosphor(s.x, s.y) * ink * layer.gain * shade;
     }
     return c;
@@ -151,7 +208,7 @@ fragment float4 rainFinish(float4 pos [[position]],
     float2 q = p / layers[0].cell - float2(layers[0].firstCell);
     float haze = cells.sample(linearClamp, q / float2(cells.get_width(), cells.get_height()), 0).w;
     float2 h = u.hiddenAmount > 0 ? bend.sample(linearClamp, uv).xy : 0;
-    haze *= mix(1.0, saturate(h.x * 1.6), saturate(u.hiddenAmount * h.y));
+    haze *= mix(1.0, saturate(h.x * 1.6), saturate(u.bend * h.y));
     c += float3(0.0007, 0.0030, 0.0020) * haze;
     // Darker at the top and bottom of the canvas and at its far ends.
     float2 e = abs(p / u.slice.canvas * 2 - 1);

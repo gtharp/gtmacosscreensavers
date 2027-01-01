@@ -30,6 +30,9 @@ typedef struct {
 typedef struct {
     SliceUniforms slice;
     float time, hiddenAmount, glyphCount, oddGlyphStart;
+    float arriving; // seconds since the hidden scene began to rain in
+    float drip;     // seconds since it began to fall away, or below 0
+    float bend;     // how far characters still flow over its surface
     uint32_t seed, layerCount;
 } RainUniforms;
 
@@ -37,6 +40,7 @@ typedef struct {
 typedef struct {
     simd_float2 origin, size; // the part this display covers
     simd_float2 textCentre, machineCentre;
+    simd_float2 cityCentre; // the middle of the whole city
     uint32_t withCity, withMachine;
 } HiddenUniforms;
 
@@ -46,7 +50,7 @@ typedef struct {
     simd_float4 start;  // position, radius
     simd_float4 end;    // position, finish
     simd_float4 corner; // where the two directions of a bend meet, birth
-    simd_float4 extra;  // seconds to grow, distance along the pipe, dissolve order, unused
+    simd_float4 extra;  // seconds to grow, distance along the pipe, when it dissolves, how long that runs along it
 } PipePiece;
 
 typedef struct {

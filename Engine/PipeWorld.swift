@@ -84,7 +84,7 @@ final class PipeWorld {
                 at = t < 0.5 ? simd_mix(p.start, p.corner, .init(repeating: t * 2)) : simd_mix(p.corner, p.end, .init(repeating: t * 2 - 1))
             }
             return PipePiece(start: .init(at, Self.radius), end: .init(at, Float(p.finish)),
-                             corner: .init(at, -10), extra: [0.01, p.length, Float(p.birth / Self.growing), 0])
+                             corner: .init(at, -10), extra: [0.01, p.length, Float((p.birth + Double(t) / Self.stepsPerSecond) / Self.growing), 0])
         }
     }
 
@@ -140,7 +140,7 @@ final class PipeWorld {
         guard sets[set][i].count < Self.capacity else { return }
         sets[set][i].buffer.contents().bindMemory(to: PipePiece.self, capacity: Self.capacity)[sets[set][i].count] =
             PipePiece(start: .init(a, radius), end: .init(b, Float(p.finish)), corner: .init(corner ?? (a + b) / 2, Float(birth)),
-                      extra: [Float(duration), p.length, Float(birth / Self.growing), 0])
+                      extra: [Float(duration), p.length, Float(birth / Self.growing), Float(duration / Self.growing)])
         sets[set][i].count += 1
     }
 

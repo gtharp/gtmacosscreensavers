@@ -13,7 +13,7 @@ public enum Companion: String, CaseIterable, Sendable {
     case none, city, machine
 }
 
-/// One appearance of the time: fades in, holds, dissolves back into plain rain.
+/// One appearance of the time: rains in, holds, then drips away with the rain.
 struct Appearance: Equatable {
     /// Counts up by one, so the time can step from one display to the next.
     var number: Int
@@ -21,20 +21,28 @@ struct Appearance: Equatable {
     /// In seconds since the session began.
     var start: Double
 
-    private static let fade = 3.0, rest = 2.5, first = 8.0
-    private static func hold(_ companion: Companion) -> Double { companion == .none ? 3.5 : 8 }
-    private static func length(_ companion: Companion) -> Double { fade + hold(companion) + fade }
+    /// The rain fills it in over `fill` and carries it off over `drip`. See Rain.metal.
+    private static let fill = 5.5, drip = 5.0, rest = 0.5, first = 8.0
+    private static func hold(_ companion: Companion) -> Double { companion == .none ? 3 : 8 }
+    private static func length(_ companion: Companion) -> Double { fill + hold(companion) + drip }
 
     var end: Double { start + Self.length(companion) }
 
-    func amount(at time: Double) -> Float {
-        func ease(_ x: Double) -> Double { let t = min(max(x, 0), 1); return t * t * (3 - 2 * t) }
-        return Float(ease((time - start) / Self.fade) * ease((end - time) / Self.fade))
+    private static func ease(_ x: Double) -> Float { let t = Float(min(max(x, 0), 1)); return t * t * (3 - 2 * t) }
+
+    func isShowing(at time: Double) -> Bool { time > start && time < end }
+
+    /// Seconds since its characters began to let go. Below 0 until then.
+    func drip(at time: Double) -> Double { time - (end - Self.drip) }
+
+    /// How much the characters still bend over it.
+    func bend(at time: Double) -> Float {
+        isShowing(at: time) ? Self.ease((time - start) / Self.fill) * (1 - Self.ease(drip(at: time) / 2)) : 0
     }
 
-    /// The pattern repeats after this many: the time every 12 seconds, the city
+    /// The pattern repeats after this many: the time every 14 seconds, the city
     /// about every 3 minutes and the machine about every 7.
-    private static let pattern: [Companion] = (1...105).map { $0 % 35 == 0 ? .machine : $0 % 15 == 0 ? .city : .none }
+    private static let pattern: [Companion] = (1...390).map { $0 % 30 == 0 ? .machine : $0 % 13 == 0 ? .city : .none }
     /// When each one starts, then the length of the whole pattern.
     private static let starts: [Double] = pattern.reduce(into: [0]) { $0.append($0.last! + length($1) + rest) }
 
