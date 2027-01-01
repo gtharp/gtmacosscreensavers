@@ -1,12 +1,13 @@
 import CoreText
 import Metal
+import Synchronization
 
 /// Characters from system fonts, stored as distance fields so they stay crisp at
 /// any size. One array slice per character.
 struct GlyphAtlas {
-    static let width = 48, height = 72 // a 2:3 cell
-    private static let oversample = 6
-    private static let spread = 8.0 // distance covered either side of an edge, in texels
+    nonisolated static let width = 48, height = 72 // a 2:3 cell
+    private nonisolated static let oversample = 4
+    private nonisolated static let spread = 8.0 // distance covered either side of an edge, in texels
 
     /// Half-width katakana, digits and symbols, all mirrored.
     private static let common = "ｦｱｳｴｵｶｷｹｺｻｼｽｾｿﾀﾂﾃﾅﾆﾇﾈﾊﾋﾎﾏﾐﾑﾒﾓﾔﾕﾗﾘﾜｲｸﾁﾄﾉﾌﾍﾖﾙﾚﾛﾝ012345789Z:.=*+-<>¦|ç"
@@ -30,17 +31,25 @@ struct GlyphAtlas {
         d.storageMode = .shared
         d.usage = .shaderRead
         guard let t = gpu.device.makeTexture(descriptor: d) else { throw EngineError.allocation("glyphs") }
-        for (i, g) in glyphs.enumerated() {
-            let field = Self.distanceField(of: String(g))
-            field.withUnsafeBytes {
-                t.replace(region: MTLRegionMake2D(0, 0, Self.width, Self.height), mipmapLevel: 0, slice: i,
-                          withBytes: $0.baseAddress!, bytesPerRow: Self.width, bytesPerImage: Self.width * Self.height)
+        // Spread over the cores, so the rain starts without a pause.
+        let sheet = Mutex([UInt8](repeating: 0, count: Self.width * Self.height * glyphs.count))
+        DispatchQueue.concurrentPerform(iterations: glyphs.count) { @Sendable i in
+            let field = Self.distanceField(of: String(glyphs[i]))
+            sheet.withLock { $0.replaceSubrange(i * field.count..<(i + 1) * field.count, with: field) }
+        }
+        let size = Self.width * Self.height
+        sheet.withLock {
+            $0.withUnsafeBytes { bytes in
+                for i in glyphs.indices {
+                    t.replace(region: MTLRegionMake2D(0, 0, Self.width, Self.height), mipmapLevel: 0, slice: i,
+                              withBytes: bytes.baseAddress! + i * size, bytesPerRow: Self.width, bytesPerImage: size)
+                }
             }
         }
         texture = t
     }
 
-    private static func distanceField(of glyph: String) -> [UInt8] {
+    private nonisolated static func distanceField(of glyph: String) -> [UInt8] {
         let w = width * oversample, h = height * oversample
         var pixels = [UInt8](repeating: 0, count: w * h)
         pixels.withUnsafeMutableBytes { raw in
@@ -76,7 +85,7 @@ struct GlyphAtlas {
 
     /// Exact squared distance from every pixel to the nearest seed (Felzenszwalb
     /// and Huttenlocher's two-pass method).
-    private static func squaredDistances(_ w: Int, _ h: Int, seed: (Int) -> Bool) -> [Double] {
+    private nonisolated static func squaredDistances(_ w: Int, _ h: Int, seed: (Int) -> Bool) -> [Double] {
         let far = 1e12
         var grid = (0..<w * h).map { seed($0) ? 0 : far }
         func pass(_ n: Int, _ start: Int, _ step: Int) {

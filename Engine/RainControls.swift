@@ -1,9 +1,10 @@
+import Foundation
 import QuartzCore
 
 public enum RainMode: String, CaseIterable, Sendable {
     /// Only rain.
     case plain
-    /// The time and date surface every minute or so, sometimes with something else.
+    /// The time and date pulse from one display to the next, now and then with something else.
     case time
 }
 
@@ -14,29 +15,36 @@ public enum Companion: String, CaseIterable, Sendable {
 
 /// One appearance of the time: fades in, holds, dissolves back into plain rain.
 struct Appearance: Equatable {
+    /// Counts up by one, so the time can step from one display to the next.
     var number: Int
     var companion: Companion
     /// In seconds since the session began.
     var start: Double
 
-    private static let fadeIn = 2.8, fadeOut = 2.8
-    private static let every = 60.0, first = 12.0
+    private static let fade = 3.0, rest = 2.5, first = 8.0
+    private static func hold(_ companion: Companion) -> Double { companion == .none ? 3.5 : 8 }
+    private static func length(_ companion: Companion) -> Double { fade + hold(companion) + fade }
+
+    var end: Double { start + Self.length(companion) }
 
     func amount(at time: Double) -> Float {
         func ease(_ x: Double) -> Double { let t = min(max(x, 0), 1); return t * t * (3 - 2 * t) }
-        let t = time - start, hold = companion == .none ? 5.0 : 8.0
-        return Float(ease(t / Self.fadeIn) * (1 - ease((t - Self.fadeIn - hold) / Self.fadeOut)))
+        return Float(ease((time - start) / Self.fade) * ease((end - time) / Self.fade))
     }
 
-    /// Worked out from the clock and seed alone, so every display agrees.
-    static func scheduled(at time: Double, seed: UInt32) -> Appearance? {
-        let n = Int((time - first) / every)
+    /// The pattern repeats after this many: the time every 12 seconds, the city
+    /// about every 3 minutes and the machine about every 7.
+    private static let pattern: [Companion] = (1...105).map { $0 % 35 == 0 ? .machine : $0 % 15 == 0 ? .city : .none }
+    /// When each one starts, then the length of the whole pattern.
+    private static let starts: [Double] = pattern.reduce(into: [0]) { $0.append($0.last! + length($1) + rest) }
+
+    /// Worked out from the clock alone, so every display agrees.
+    static func scheduled(at time: Double) -> Appearance? {
         guard time >= first else { return nil }
-        // Never quite on the minute.
-        let wander = Double(scramble(seed, n) % 1000) / 1000 * 24
-        // Every third brings the city, every seventh the machine.
-        let companion: Companion = (n + 1) % 7 == 0 ? .machine : (n + 1) % 3 == 0 ? .city : .none
-        return Appearance(number: n, companion: companion, start: first + Double(n) * every + (n == 0 ? 0 : wander))
+        let whole = starts.last!, rounds = ((time - first) / whole).rounded(.down)
+        let t = time - first - rounds * whole
+        let i = (starts.firstIndex { $0 > t } ?? pattern.count) - 1
+        return Appearance(number: Int(rounds) * pattern.count + i, companion: pattern[i], start: first + rounds * whole + starts[i])
     }
 
     static func scramble(_ seed: UInt32, _ n: Int) -> UInt32 {
@@ -52,6 +60,22 @@ public final class RainControls {
     /// 0 is plain rain, 1 is unmistakable.
     public var strength: Float = 0.55
 
+    /// The app writes this and the sandboxed screensaver reads it.
+    private let store = UserDefaults(suiteName: Bundle.main.object(forInfoDictionaryKey: "SaversGroup") as? String)
+
+    private init() { load() }
+
+    /// Read at the start of every session.
+    func load() {
+        mode = store?.string(forKey: "rain.mode").flatMap(RainMode.init) ?? .plain
+        strength = (store?.object(forKey: "rain.strength") as? NSNumber)?.floatValue ?? 0.55
+    }
+
+    public func save() {
+        store?.set(mode.rawValue, forKey: "rain.mode")
+        store?.set(strength, forKey: "rain.strength")
+    }
+
     /// Asked for by hand, as host time. Replaces the schedule until it is over.
     private var request: (companion: Companion, at: CFTimeInterval, number: Int)?
 
@@ -62,9 +86,9 @@ public final class RainControls {
     func appearance(at time: Double, session: SaverSession) -> Appearance? {
         if let request {
             let a = Appearance(number: request.number, companion: request.companion, start: request.at - session.start)
-            if time < a.start + 20 { return a }
+            if time < a.end { return a }
             self.request = nil
         }
-        return mode == .time ? .scheduled(at: time, seed: session.seed) : nil
+        return mode == .time ? .scheduled(at: time) : nil
     }
 }

@@ -27,11 +27,9 @@ static inline float3 encodeSRGB(float3 c) {
 
 // Triangular noise one 8-bit step wide. Without it dark gradients show bands.
 static inline float3 dither(float2 pixel, float time) {
-    uint2 p = uint2(pixel);
-    uint t = uint(time * 60);
-    float3 a = float3(rnd(p.x, p.y, t), rnd(p.x, p.y, t + 7919), rnd(p.x, p.y, t + 15838));
-    float3 b = float3(rnd(p.y, p.x, t + 1), rnd(p.y, p.x, t + 7920), rnd(p.y, p.x, t + 15839));
-    return (a - b) / 255.0;
+    uint a = pcg(uint(pixel.x) + pcg(uint(pixel.y) + pcg(uint(time * 60)))), b = pcg(a);
+    const uint3 shift = uint3(0, 10, 20);
+    return (float3((uint3(a) >> shift) & 1023) - float3((uint3(b) >> shift) & 1023)) / (1023 * 255.0);
 }
 
 #endif

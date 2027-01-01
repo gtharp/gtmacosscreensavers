@@ -69,8 +69,8 @@ struct LookCheck: View {
     private enum Shown: Hashable { case both, one(Int) }
     @State private var saver = SceneKind(rawValue: value("saver") ?? "") ?? .rain
     @State private var shown = Shown.both
-    @State private var mode = RainMode.plain
-    @State private var strength = 0.55
+    @State private var mode = RainControls.shared.mode
+    @State private var strength = Double(RainControls.shared.strength)
     @State private var palette = value("palette").flatMap(Int.init) ?? 0
 
     var body: some View {
@@ -102,7 +102,10 @@ struct LookCheck: View {
                     if mode == .time {
                         Slider(value: $strength, in: 0...1) { Text("Strength") } minimumValueLabel: { Text("Faint") } maximumValueLabel: { Text("Clear") }
                             .frame(width: 280)
-                            .onChange(of: strength, initial: true) { RainControls.shared.strength = Float(strength) }
+                            .onChange(of: strength) {
+                                RainControls.shared.strength = Float(strength)
+                                RainControls.shared.save()
+                            }
                         Menu("Show one now") {
                             Button("Time") { RainControls.shared.showNow(.none) }
                             Button("Time and city") { RainControls.shared.showNow(.city) }
@@ -115,7 +118,10 @@ struct LookCheck: View {
                         Text("Time").tag(RainMode.time)
                     }
                     .pickerStyle(.segmented).labelsHidden().fixedSize()
-                    .onChange(of: mode, initial: true) { RainControls.shared.mode = mode }
+                    .onChange(of: mode) {
+                        RainControls.shared.mode = mode
+                        RainControls.shared.save()
+                    }
                 } else {
                     Picker("Palette", selection: $palette) {
                         ForEach(PipeControls.paletteNames.indices, id: \.self) { Text(PipeControls.paletteNames[$0]).tag($0) }

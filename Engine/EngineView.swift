@@ -11,6 +11,10 @@ public final class EngineView: NSView {
     /// instead, which is how the host app previews both monitors.
     private let fixedSlice: Int?
 
+    /// Counts views as they are made, so the newest on a display can be told.
+    let number: Int
+    private static var made = 0
+
     private var session: SaverSession?
     private var renderer: DisplayRenderer?
     /// Made per renderer and removed with it: a Metal layer keeps about 130 MB of
@@ -19,9 +23,13 @@ public final class EngineView: NSView {
     private var configured: (slice: DisplaySlice, pixels: CGSize)?
     private var paused = false
     private var screensAsleep = false
+    /// Another view on the same display is in front of this one.
+    private var covered = false
     private var observers: [(NotificationCenter, any NSObjectProtocol)] = []
 
     public init(scene: SceneKind, bundle: Bundle, fixedSlice: Int? = nil) {
+        Self.made += 1
+        number = Self.made
         kind = scene
         self.bundle = bundle
         self.fixedSlice = fixedSlice
@@ -75,10 +83,25 @@ public final class EngineView: NSView {
         configure()
     }
 
+    /// macOS can leave a Settings preview running full size behind the real
+    /// screensaver. It draws nothing until the one in front has gone.
+    func cover() {
+        guard !covered else { return }
+        covered = true
+        dropRenderer()
+        Log.life.notice("covered by a newer view, footprint \(Log.footprintMB, format: .fixed(precision: 1), privacy: .public) MB")
+    }
+
+    func uncover() {
+        guard covered else { return }
+        covered = false
+        configure()
+    }
+
     // MARK: -
 
     private func configure() {
-        guard !paused, let window, bounds.width > 1, bounds.height > 1 else { return }
+        guard !paused, !covered, let window, bounds.width > 1, bounds.height > 1 else { return }
         let session = self.session ?? SessionCenter.shared.join(self)
         self.session = session
         SessionCenter.shared.refreshLayout(of: session)
@@ -96,10 +119,13 @@ public final class EngineView: NSView {
             Log.life.notice("no screen yet for \(NSStringFromRect(window.frame), privacy: .public)")
             return
         }
-        let pixels = fixedSlice == nil ? slice.nativePixels : convertToBacking(bounds).size
+        // Native pixels when filling a display; only what is needed in a preview.
+        let fills = fixedSlice == nil && bounds.width > slice.rect.width * 0.9
+        let pixels = fills ? slice.nativePixels : convertToBacking(bounds).size
         if let configured, configured.slice == slice, configured.pixels == pixels { return }
 
         dropRenderer()
+        let began = CACurrentMediaTime()
         do {
             let metalLayer = CAMetalLayer()
             let new = try DisplayRenderer(layer: metalLayer, gpu: .shared(bundle: bundle), kind: kind,
@@ -111,9 +137,11 @@ public final class EngineView: NSView {
             configured = (slice, pixels)
             Log.life.notice("""
             session \(session.number, privacy: .public) on \(slice.name, privacy: .public): view \(NSStringFromSize(self.bounds.size), privacy: .public) pt, \
-            window \(NSStringFromRect(window.frame), privacy: .public), drawing \(NSStringFromSize(pixels), privacy: .public) px, slice \(NSStringFromRect(slice.rect), privacy: .public)
+            window \(NSStringFromRect(window.frame), privacy: .public), drawing \(NSStringFromSize(pixels), privacy: .public) px, slice \(NSStringFromRect(slice.rect), privacy: .public), \
+            ready in \((CACurrentMediaTime() - began) * 1000, format: .fixed(precision: 0), privacy: .public) ms
             """)
             if !screensAsleep { new.start() }
+            if fills { SessionCenter.shared.filled(slice.id, by: self) }
         } catch {
             Log.life.error("renderer failed: \(String(describing: error), privacy: .public)")
         }
@@ -142,6 +170,7 @@ public final class EngineView: NSView {
 
     private func release(reason: String) {
         dropRenderer()
+        covered = false
         if session != nil {
             session = nil
             Log.life.notice("view released: \(reason, privacy: .public)")

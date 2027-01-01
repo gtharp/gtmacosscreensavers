@@ -4,7 +4,7 @@
 using namespace metal;
 
 // Scenes the rain hides. Never shown directly: they only steer the characters.
-// Output: light, coverage, sideways bend, vertical bend.
+// Output: light, coverage (above 1 shows through more), sideways bend, vertical bend.
 
 static float smin(float a, float b, float k) {
     float h = max(k - abs(a - b), 0.0) / k;
@@ -190,19 +190,19 @@ static Tower towers(float2 p, float width, float base, float spread, uint salt) 
         float corner = mix(-0.35, 0.35, rnd(uid, salt + k, 4)) * w;
         bool lit = side > corner;
         int2 pane = int2(floor(float2(p.x / 0.0334, p.y / 0.050)));
-        float on = step(0.60, rnd(uint(pane.x + 8192), uint(pane.y + 512), salt + 9) * 0.7 + rnd(uid, uint(pane.y + 512), salt + 7) * 0.4);
+        float on = step(0.66, rnd(uint(pane.x + 8192), uint(pane.y + 512), salt + 9) * 0.7 + rnd(uid, uint(pane.y + 512), salt + 7) * 0.4);
         float2 g = abs(fract(float2(p.x / 0.0334, p.y / 0.050)) - 0.5);
         float glass = on * step(g.x, 0.42) * step(g.y, 0.34);
         o.mask = 1;
-        o.light = (lit ? 0.26 : 0.03) + glass * (lit ? 1.0 : 0.62) * mix(0.35, 1.0, rnd(uint(pane.x + 8192), uint(pane.y + 512), salt + 11));
-        o.edge = smoothstep(0.03, 0.0, roof - p.y) * 0.45 + (lit ? 0.12 : 0.0) * smoothstep(0.5, 1.0, side / w);
+        o.light = (lit ? 0.08 : 0.0) + glass * (lit ? 1.0 : 0.55) * mix(0.35, 1.0, rnd(uint(pane.x + 8192), uint(pane.y + 512), salt + 11));
+        o.edge = smoothstep(0.045, 0.0, roof - p.y) * 0.60 + (lit ? 0.20 : 0.0) * smoothstep(0.5, 1.0, side / w);
     }
     return o;
 }
 
 static float4 skylineAbove(float2 p) {
     // Glow behind the city, and something enormous standing in it.
-    float glow = exp(-p.y * 0.95) * exp(-p.x * p.x * 0.04) * 0.74;
+    float glow = exp(-p.y * 0.80) * exp(-p.x * p.x * 0.03) * 0.95;
     float2 g = (p - float2(1.10, 0.0)) / 1.32;
     float head = length((g - float2(0, 0.905)) * float2(1.22, 1)) - 0.108;
     float neck = length(max(abs(g - float2(0, 0.77)) - float2(0.035, 0.06), 0)) - 0.02;
@@ -211,13 +211,13 @@ static float4 skylineAbove(float2 p) {
     float body = smin(smin(head, neck, 0.05), smin(chest, arms, 0.05), 0.07);
     float giant = smoothstep(0.018, -0.022, body);
     float light = glow * mix(1, 0.05, giant), cover = saturate(glow * 2.6 + giant);
-    const float width[3] = { 0.26, 0.38, 0.55 }, base[3] = { 0.16, 0.08, 0.03 }, spread[3] = { 0.86, 0.72, 0.44 };
+    const float width[3] = { 0.26, 0.38, 0.55 }, base[3] = { 0.22, 0.10, 0.03 }, spread[3] = { 1.00, 0.80, 0.42 };
     float bend = 0;
     for (uint i = 0; i < 3; i++) {
         Tower w = towers(p, width[i], base[i], spread[i], 31 + i * 17);
         if (w.mask > 0) {
             float haze = float(2 - i) * 0.5;
-            light = w.light * mix(1.0, 0.40, haze) + glow * 0.16 * haze + w.edge * mix(0.6, 1.2, haze);
+            light = w.light * mix(1.0, 0.45, haze) + glow * 0.14 * haze + w.edge * mix(0.6, 1.2, haze);
             bend = w.edge * 0.6;
             cover = 1;
         }
@@ -241,13 +241,13 @@ fragment float4 hiddenScene(float4 pos [[position]], constant HiddenUniforms &u 
                             constant float2 &pixels [[buffer(1)]], texture2d<float> text [[texture(0)]]) {
     float2 w = u.origin + pos.xy / pixels * u.size;
     float4 c = 0;
-    if (u.withCity) c = skyline(w) * float4(1.3, 1, 1, 1);
+    if (u.withCity) c = skyline(w) * float4(1.2, 1.5, 1, 1);
     float2 m = w - u.machineCentre;
     if (u.withMachine && abs(m.x) < 1.7) c = machine(m);
     // The time sits in front, in a pocket of darkness.
     float2 t = words(text, w - u.textCentre);
     float halo = saturate(t.y * 1.6);
-    return float4(mix(c.x, 0.0, halo) + t.x * 0.95, max(c.y, halo), c.zw * (1 - halo));
+    return float4(max(c.x * (1 - halo), t.x), max(c.y, halo * 1.38), c.zw * (1 - halo));
 }
 
 // Smooths the bend, so characters flow over a surface instead of tearing.

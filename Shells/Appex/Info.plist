@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDevelopmentRegion</key><string>en</string>
-	<key>CFBundleDisplayName</key><string>GT Test</string>
+	<key>CFBundleDisplayName</key><string>$(SAVER_NAME)</string>
 	<key>CFBundleExecutable</key><string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key><string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
@@ -19,6 +19,7 @@
 		<key>NSExtensionPrincipalClass</key><string>$(PRODUCT_MODULE_NAME).SaverExtension</string>
 	</dict>
 	<key>NSExtensionContextClass</key><string>ScreenSaverExtensionContext</string>
+	<key>SaversGroup</key><string>$(SAVERS_GROUP)</string>
 	<key>SSEHasConfigureSheet</key><false/>
 	<key>SSENeedsAnimationTimer</key><false/>
 	<key>ScreenSaverViewControllerClass</key><string>$(PRODUCT_MODULE_NAME).SaverViewController</string>

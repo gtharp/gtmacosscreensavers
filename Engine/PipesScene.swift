@@ -5,6 +5,8 @@ import simd
 /// Draws one display's slice of the pipe world: neighbourhood volume, shadow
 /// map, lit pass with 4x MSAA, then focus blur, bloom and tone mapping.
 final class PipesScene: SaverScene {
+    let framesPerSecond = 60
+
     private let slice: DisplaySlice
     private let session: SaverSession
     private let world: PipeWorld

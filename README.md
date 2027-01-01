@@ -4,9 +4,9 @@
 
 Two native macOS screensavers, PIPES and RAIN, in Swift and Metal 4. Apple silicon, macOS 26 or later.
 
-**Status:** step 1 of 5 done: both looks are approved and run in `GT Savers.app`. The installed screensaver is still the step 0 test pattern.
+**Status:** step 2 of 5. RAIN installs as a real screensaver. PIPES runs in `GT Savers.app` only, for now.
 
-RAIN has two modes. Plain is only rain. In Time the time and date surface about once a minute, every third time with a city and every seventh with a machine skull. PIPES uses the Midnight palette.
+RAIN has two modes, chosen in the app. Plain is only rain. In Time the time and date pulse from one display to the next every 12 seconds, with a city about every 3 minutes and a machine skull about every 7. PIPES uses the Midnight palette.
 
 Stills: `GT Savers --still <folder> --saver rain|pipes --time 60 --seed 7 --show none|city|machine --strength 0.55 --palette 0`. `--show` brings up the time, with that beside it. Add `--frames 90` to time the GPU. `--clip out.mp4 --seconds 20` makes a movie instead.
 
@@ -32,6 +32,8 @@ Building needs Xcode, its Metal Toolchain (`xcodebuild -downloadComponent MetalT
 
 - It keeps the extension process and some views alive between runs, so views release everything when idle.
 - A Settings preview can already be running when the real screensaver starts, so `didstart` begins a new session.
-- On a 120 Hz display, a 60 fps layer sent straight to the screen loses frames. A tiny, nearly invisible layer on top prevents that.
+- That preview then stays, full size, behind the real one. Only the newest view on each display draws.
+- A layer drawing slower than its display, such as 30 fps on 60 Hz, loses frames when sent straight to the screen. A tiny, nearly invisible layer on top prevents that.
 - Drawables from `CAMetalDisplayLink` throw if presented at a set time.
+- A sandboxed extension cannot see the app's settings. They share an app group, whose name starts with the team ID so that it needs no provisioning profile.
 - A sandbox folder belongs to whoever first signed that bundle ID, so the no-account build uses its own ID.

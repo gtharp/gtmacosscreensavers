@@ -23,15 +23,16 @@ final class ClockText {
             guard let t = gpu.device.makeTexture(descriptor: d) else { throw EngineError.allocation("clock") }
             return t
         }
-        time.setLocalizedDateFormatFromTemplate("jmm") // 12 or 24 hour, as set on this Mac
+        time.setLocalizedDateFormatFromTemplate("jjmm") // 12 or 24 hour, as set on this Mac
         time.amSymbol = ""
         time.pmSymbol = ""
-        date.setLocalizedDateFormatFromTemplate("EEEdMMM")
+        date.setLocalizedDateFormatFromTemplate("EEEddMMM")
     }
 
     /// True when the text changed.
     func update(_ now: Date = .now) -> Bool {
-        let clock = time.string(from: now).trimmingCharacters(in: .whitespaces)
+        var clock = time.string(from: now).trimmingCharacters(in: .whitespaces)
+        if clock.count < 5 { clock = "0" + clock }
         let day = date.string(from: now).uppercased().replacingOccurrences(of: ",", with: "")
         guard clock + day != shown else { return false }
         shown = clock + day
@@ -48,8 +49,8 @@ final class ClockText {
                                       space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return }
             /// Fills `box`, in pixels from the bottom left.
             func line(_ text: String, _ box: CGRect, _ weight: NSFont.Weight) {
-                let font = NSFont.monospacedDigitSystemFont(ofSize: 200, weight: weight)
-                let string = NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: NSColor.white, .kern: 8])
+                let font = NSFont.monospacedSystemFont(ofSize: 200, weight: weight)
+                let string = NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: NSColor.white])
                 let line = CTLineCreateWithAttributedString(string)
                 let b = CTLineGetBoundsWithOptions(line, .useGlyphPathBounds)
                 guard b.width > 0 else { return }
@@ -61,10 +62,10 @@ final class ClockText {
                 CTLineDraw(line, ctx)
                 ctx.restoreGState()
             }
-            line(clock, CGRect(x: 112, y: 215, width: 800, height: 255), .heavy)
-            line(day, CGRect(x: 112, y: 40, width: 800, height: 130), .heavy)
+            line(clock, CGRect(x: 52, y: 212, width: 920, height: 262), .bold)
+            line(day, CGRect(x: 52, y: 38, width: 920, height: 140), .heavy)
         }
-        let letters = Self.blurred(ink, w, h, 3), halo = Self.blurred(ink, w, h, 26)
+        let letters = Self.blurred(ink, w, h, 2), halo = Self.blurred(ink, w, h, 26)
         var out = [UInt8](repeating: 0, count: w * h * 2)
         for i in 0..<w * h {
             out[i * 2] = letters[i]

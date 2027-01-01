@@ -6,7 +6,8 @@ xcodegen -q
 extra=() out=build
 if [[ "${1:-}" == --adhoc ]]; then
   # Its own ID, because macOS ties a sandbox folder to the first signer.
-  extra=(CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= SAVERS_ID=com.gtharp.gtsavers-adhoc) out=build/adhoc
+  extra=(CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= SAVERS_ID=com.gtharp.gtsavers-adhoc
+         SAVERS_GROUP=com.gtharp.gtsavers-adhoc.settings) out=build/adhoc
 fi
 xcodebuild -project GTSavers.xcodeproj -scheme GTSavers -configuration Release \
   -derivedDataPath $out -destination 'platform=macOS,arch=arm64' -quiet "${extra[@]}" build

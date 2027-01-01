@@ -17,27 +17,22 @@ final class DisplayRenderer: NSObject, @MainActor CAMetalDisplayLinkDelegate {
     private let residency: any MTLResidencySet
     private let finished: any MTLSharedEvent
     private var frame: UInt64 = 0
-    private var silent = false
-    private let name: String
     private var link: CAMetalDisplayLink?
 
-    /// Refreshes per drawn frame: 1 at 60 Hz, 2 at 120 Hz.
+    /// Refreshes per drawn frame, such as 2 for 60 fps on a 120 Hz display.
     private let refreshesPerFrame: Int
     private let refreshRate: Int
     private var lastTarget = 0.0
-
-    static let frameRate = 60
 
     init(layer: CAMetalLayer, gpu: GPU, kind: SceneKind, session: SaverSession,
          slice: DisplaySlice, pixels: CGSize) throws {
         self.layer = layer
         self.gpu = gpu
         self.session = session
-        name = slice.name
         refreshRate = max(slice.refreshRate, 1)
-        refreshesPerFrame = max(1, Int((Double(refreshRate) / Double(Self.frameRate)).rounded()))
-        stats = FrameStats(label: "s\(session.number) \(slice.name)")
         scene = try kind.make(gpu: gpu, slice: slice, session: session, format: displayFormat, pixels: pixels)
+        refreshesPerFrame = max(1, Int((Double(refreshRate) / Double(scene.framesPerSecond)).rounded()))
+        stats = FrameStats(label: "s\(session.number) \(slice.name)", frame: Double(refreshesPerFrame) / Double(refreshRate))
 
         let device = gpu.device
         guard let queue = device.makeMTL4CommandQueue(), let commands = device.makeCommandBuffer(),
@@ -62,8 +57,8 @@ final class DisplayRenderer: NSObject, @MainActor CAMetalDisplayLinkDelegate {
         layer.contentsGravity = .resize
         layer.drawableSize = pixels
         if refreshesPerFrame > 1 {
-            // Sent straight to a 120 Hz display, a 60 fps layer loses most of its
-            // frames after a minute or so. Anything on top makes macOS composite it.
+            // Sent straight to the display, a layer slower than it loses most of its
+            // frames after a while. Anything on top makes macOS composite it.
             let veil = CALayer()
             veil.frame = CGRect(x: 0, y: 0, width: 4, height: 4)
             veil.backgroundColor = CGColor(gray: 1, alpha: 0.02)
@@ -117,16 +112,10 @@ final class DisplayRenderer: NSObject, @MainActor CAMetalDisplayLinkDelegate {
         // Every display times its frame from when it will be seen, so both agree.
         let time = max(0, target - session.start)
 
-        let unconfirmed = stats.unconfirmed(at: CACurrentMediaTime())
-        if (unconfirmed > 0.5) != silent {
-            silent.toggle()
-            Log.perf.notice("\(self.name, privacy: .public): frames \(self.silent ? "no longer" : "again", privacy: .public) confirmed at \(time, format: .fixed(precision: 1), privacy: .public) s")
-        }
-
         let drawable = update.drawable
         allocators[slot].reset()
         commands.beginCommandBuffer(allocator: allocators[slot])
-        scene.draw(commands, into: drawable.texture, frame: FrameInfo(time: time, slot: slot, confirmed: !silent))
+        scene.draw(commands, into: drawable.texture, frame: FrameInfo(time: time, slot: slot))
         commands.endCommandBuffer()
 
         let stats = stats

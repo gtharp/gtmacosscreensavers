@@ -24,7 +24,7 @@ kernel void rainCells(uint2 id [[thread_position_in_grid]],
     float2 p = (float2(cell) + 0.5) * layer.cell;
     // Never drawn while nothing is showing, so it must not be read then.
     float4 h = u.hiddenAmount > 0 ? hidden.sample(linearClamp, (p - u.slice.origin) / u.slice.size) : 0;
-    float pull = u.hiddenAmount * layer.hiddenPull * h.y;
+    float pull = saturate(u.hiddenAmount * h.y) * layer.hiddenPull;
     float light = saturate(h.x);
 
     uint col = uint(cell.x + 32768), row = uint(cell.y + 32768);
@@ -70,7 +70,9 @@ kernel void rainCells(uint2 id [[thread_position_in_grid]],
     uint tick = uint(u.time * rate + rnd(col, row, salt + 23) * 16);
     float pick = rnd(col, row, salt + 1000 + tick), odd = rnd(row, col, salt + 5000 + tick);
     float glyph = odd < 0.05 ? mix(u.oddGlyphStart, u.glyphCount, pick) : pick * u.oddGlyphStart;
-    cells.write(float4(b, head, floor(glyph), 0), id, layer.index);
+    // The background's haze rides along, since it is far too soft to need every pixel.
+    float haze = layer.index == 0 ? shadowMass(p * 1.4 + 500, u.time * 0.8, u.seed + 3) : 0;
+    cells.write(float4(b, head, floor(glyph), haze), id, layer.index);
 }
 
 // Cold, slightly sick green: black, bottle green, phosphor, then bone white.
@@ -79,13 +81,12 @@ static float3 phosphor(float b, float head) {
     return c + float3(0.62, 1.05, 0.80) * head * 1.25;
 }
 
-fragment float4 rainGlyphs(float4 pos [[position]],
-                           constant RainUniforms &u [[buffer(0)]], constant RainLayer *layers [[buffer(1)]],
-                           texture2d_array<float> cells [[texture(0)]], texture2d_array<float> atlas [[texture(1)]],
-                           texture2d<float> hidden [[texture(2)]], texture2d<float> bend [[texture(3)]]) {
-    float2 uv = pos.xy / u.slice.pixels;
+static float3 glyphs(float2 pos, float2 pixels, constant RainUniforms &u, constant RainLayer *layers,
+                     texture2d_array<float> cells, texture2d_array<float> atlas,
+                     texture2d<float> hidden, texture2d<float> bend) {
+    float2 uv = pos / pixels;
     float2 p = u.slice.origin + uv * u.slice.size;
-    float scale = u.slice.pixels.x / u.slice.size.x; // pixels per point
+    float scale = pixels.x / u.slice.size.x; // pixels per point
     bool showing = u.hiddenAmount > 0;
     float4 h = showing ? hidden.sample(linearClamp, uv) : 0;
     float2 flow = showing ? bend.sample(linearClamp, uv).zw * float2(-17, 9) * u.hiddenAmount : 0;
@@ -102,10 +103,18 @@ fragment float4 rainGlyphs(float4 pos [[position]],
         float soft = 0.5 + layer.softness * scale / 1.5; // set for a native 4K panel
         float ink = smoothstep(-soft, soft, d);
         // Shade within the character too, so forms are finer than the grid.
-        float shade = mix(1.0, 0.25 + 1.25 * saturate(h.x), u.hiddenAmount * layer.hiddenPull * h.y * 0.85);
+        float shade = mix(1.0, 0.25 + 1.25 * saturate(h.x), saturate(u.hiddenAmount * h.y) * layer.hiddenPull * 0.85);
         c += phosphor(s.x, s.y) * ink * layer.gain * shade;
     }
-    return float4(c, 1);
+    return c;
+}
+
+// The source for the bloom, drawn directly at half size.
+fragment float4 rainGlow(float4 pos [[position]],
+                         constant RainUniforms &u [[buffer(0)]], constant RainLayer *layers [[buffer(1)]],
+                         texture2d_array<float> cells [[texture(0)]], texture2d_array<float> atlas [[texture(1)]],
+                         texture2d<float> hidden [[texture(2)]], texture2d<float> bend [[texture(3)]]) {
+    return float4(glyphs(pos.xy, floor(u.slice.pixels / 2), u, layers, cells, atlas, hidden, bend), 1);
 }
 
 // Bloom: halve repeatedly, then add back up.
@@ -129,16 +138,20 @@ fragment float4 bloomUp(float4 pos [[position]], constant float2 &texel [[buffer
     return float4(c / 12 * 0.80, 1);
 }
 
-fragment float4 rainFinish(float4 pos [[position]], constant RainUniforms &u [[buffer(0)]],
-                           texture2d<float> rain [[texture(0)]], texture2d<float> bloom [[texture(1)]],
-                           texture2d<float> bend [[texture(2)]]) {
+// The only full-size pass: characters, bloom and grading straight to the screen.
+fragment float4 rainFinish(float4 pos [[position]],
+                           constant RainUniforms &u [[buffer(0)]], constant RainLayer *layers [[buffer(1)]],
+                           texture2d_array<float> cells [[texture(0)]], texture2d_array<float> atlas [[texture(1)]],
+                           texture2d<float> hidden [[texture(2)]], texture2d<float> bend [[texture(3)]],
+                           texture2d<float> bloom [[texture(4)]]) {
     float2 uv = pos.xy / u.slice.pixels;
     float2 p = u.slice.origin + uv * u.slice.size;
-    float3 c = rain.read(uint2(pos.xy)).rgb + bloom.sample(linearClamp, uv).rgb * 0.34;
+    float3 c = glyphs(pos.xy, u.slice.pixels, u, layers, cells, atlas, hidden, bend) + bloom.sample(linearClamp, uv).rgb * 0.34;
     // A trace of haze in the dark, thinner where something stands in it.
-    float haze = shadowMass(p * 1.4 + 500, u.time * 0.8, u.seed + 3);
+    float2 q = p / layers[0].cell - float2(layers[0].firstCell);
+    float haze = cells.sample(linearClamp, q / float2(cells.get_width(), cells.get_height()), 0).w;
     float2 h = u.hiddenAmount > 0 ? bend.sample(linearClamp, uv).xy : 0;
-    haze *= mix(1.0, saturate(h.x * 1.6), u.hiddenAmount * h.y);
+    haze *= mix(1.0, saturate(h.x * 1.6), saturate(u.hiddenAmount * h.y));
     c += float3(0.0007, 0.0030, 0.0020) * haze;
     // Darker at the top and bottom of the canvas and at its far ends.
     float2 e = abs(p / u.slice.canvas * 2 - 1);

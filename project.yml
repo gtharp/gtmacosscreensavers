@@ -14,6 +14,9 @@ settings:
     # never touches the developer portal.
     CODE_SIGN_STYLE: Manual
     SAVERS_ID: com.gtharp.gtsavers
+    # Where the app leaves settings for the savers. Starting with the team ID means
+    # no provisioning profile is needed.
+    SAVERS_GROUP: $(DEVELOPMENT_TEAM).$(SAVERS_ID)
     CODE_SIGN_IDENTITY: "Apple Development"
     DEVELOPMENT_TEAM: JPZWWTCYJ8
     ENABLE_USER_SCRIPT_SANDBOXING: YES
@@ -29,18 +32,19 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(SAVERS_ID).engine
         SWIFT_OBJC_INTERFACE_HEADER_NAME: "" # pure Swift; skips a copy script
-  GTTest:
+  GTRain:
     type: app-extension
     platform: macOS
     # Shaders are compiled into each bundle, so each loads its own metallib.
-    sources: [Shells/Common, Shells/Appex, Shells/Test, Shaders]
+    sources: [Shells/Common, Shells/Appex, Shells/Rain, Shaders]
     dependencies:
       - target: SaverEngine
       - sdk: ScreenSaver.framework
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: $(SAVERS_ID).test
-        INFOPLIST_FILE: Shells/Test/Info.plist
+        PRODUCT_BUNDLE_IDENTIFIER: $(SAVERS_ID).rain
+        SAVER_NAME: RAIN
+        INFOPLIST_FILE: Shells/Appex/Info.plist
         CODE_SIGN_ENTITLEMENTS: Shells/Appex/Saver.entitlements
         SWIFT_OBJC_BRIDGING_HEADER: Shells/Appex/ScreenSaverPrivate.h
         ENABLE_HARDENED_RUNTIME: YES
@@ -52,13 +56,14 @@ targets:
     sources: [App, Shaders]
     dependencies:
       - target: SaverEngine
-      - target: GTTest
+      - target: GTRain
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(SAVERS_ID)
         PRODUCT_NAME: GT Savers
         PRODUCT_MODULE_NAME: GTSavers
-        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: App/Info.plist
+        CODE_SIGN_ENTITLEMENTS: App/App.entitlements
         ENABLE_HARDENED_RUNTIME: YES
         ASSETCATALOG_COMPILER_APPICON_NAME: ""
 schemes:
