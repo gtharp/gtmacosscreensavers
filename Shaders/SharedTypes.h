@@ -29,7 +29,8 @@ typedef struct {
 
 typedef struct {
     SliceUniforms slice;
-    float time, hiddenAmount, glyphCount, oddGlyphStart;
+    uint32_t timeSec;
+    float timeFrac, hiddenAmount, glyphCount, oddGlyphStart;
     float arriving; // seconds since the hidden scene began to rain in
     float drip;     // seconds since it began to fall away, or below 0
     float bend;     // how far characters still flow over its surface

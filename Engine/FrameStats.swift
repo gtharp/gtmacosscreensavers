@@ -1,3 +1,4 @@
+#if !SHIP
 import Foundation
 import os
 
@@ -70,3 +71,4 @@ nonisolated final class FrameStats: Sendable {
         """)
     }
 }
+#endif

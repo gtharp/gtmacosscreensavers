@@ -43,6 +43,7 @@ final class Updater {
     private(set) var state = State.idle
 
     static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
+    private static let session = URLSession(configuration: .ephemeral)
     private let defaults = UserDefaults.standard
 
     var schedule = UserDefaults.standard.string(forKey: "updates.schedule").flatMap(UpdateSchedule.init) ?? .weekly {
@@ -59,10 +60,11 @@ final class Updater {
 
     /// macOS runs the agent from Applications only.
     private func keepAgent() {
-        guard Bundle.main.bundlePath.hasPrefix("/Applications/") else { return }
+        let path = Bundle.main.bundlePath
+        guard path.hasPrefix("/Applications/") || path.hasPrefix(NSHomeDirectory() + "/Applications/") else { return }
         let agent = SMAppService.agent(plistName: Self.agentPlist)
         if schedule == .never {
-            if agent.status == .enabled { agent.unregister { _ in } }
+            if agent.status == .enabled { Task { try? await agent.unregister() } }
         } else if agent.status != .enabled {
             try? agent.register()
         }
@@ -93,7 +95,7 @@ final class Updater {
         var request = URLRequest(url: latest, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         request.setValue("GT-Savers", forHTTPHeaderField: "User-Agent")
-        let (data, response) = try await URLSession(configuration: .ephemeral).data(for: request)
+        let (data, response) = try await Self.session.data(for: request)
         switch (response as? HTTPURLResponse)?.statusCode {
         case 200, nil: break // nil for a file, when testing
         case 404: return nil
@@ -116,7 +118,11 @@ final class Updater {
         defer { try? FileManager.default.removeItem(at: folder) }
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            let (zip, _) = try await URLSession(configuration: .ephemeral).download(from: download)
+            let (zip, response) = try await Self.session.download(from: download)
+            defer { try? FileManager.default.removeItem(at: zip) }
+            if let http = response as? HTTPURLResponse, http.statusCode != 200 {
+                throw Problem(errorDescription: "Could not download the update.")
+            }
             guard await run("/usr/bin/ditto", ["-x", "-k", zip.path, folder.path]).status == 0 else { throw Problem(errorDescription: "The download is damaged.") }
             let app = folder.appending(path: "GT Savers.app")
             try Self.verify(app, newerThan: Self.version)

@@ -12,6 +12,7 @@ final class GPU {
 
     /// Each saver's bundle carries only its own shaders.
     static func shared(bundle: Bundle) throws -> GPU {
+        live = live.filter { $0.value.gpu != nil }
         if let gpu = live[bundle.bundlePath]?.gpu { return gpu }
         let gpu = try GPU(bundle: bundle)
         live[bundle.bundlePath] = Weak(gpu: gpu)
@@ -39,8 +40,9 @@ final class GPU {
 
     /// Pipelines are cached, so a second display does not compile them again.
     func renderPipeline(vertex: String, fragment: String, format: MTLPixelFormat, additive: Bool = false,
+                        variant: String = "",
                         configure: (MTL4RenderPipelineDescriptor) -> Void = { _ in }) throws -> any MTLRenderPipelineState {
-        let key = "\(vertex)/\(fragment)/\(format.rawValue)/\(additive)"
+        let key = "\(vertex)/\(fragment)/\(format.rawValue)/\(additive)/\(variant)"
         if let p = renderPipelines[key] { return p }
         let d = MTL4RenderPipelineDescriptor()
         d.vertexFunctionDescriptor = function(vertex)
@@ -71,6 +73,7 @@ final class GPU {
     }
 
     private var glyphs: GlyphAtlas?
+    private var blank: (any MTLTexture)?
 
     /// Shared, because drawing the characters takes a moment.
     func glyphAtlas() throws -> GlyphAtlas {
@@ -78,6 +81,19 @@ final class GPU {
         let new = try GlyphAtlas(gpu: self)
         glyphs = new
         return new
+    }
+
+    /// Tiny zeroed placeholder texture when optional passes (such as hidden scenes) are inactive.
+    func blankTexture() throws -> any MTLTexture {
+        if let blank { return blank }
+        let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba16Float, width: 1, height: 1, mipmapped: false)
+        d.storageMode = .shared
+        d.usage = .shaderRead
+        guard let t = device.makeTexture(descriptor: d) else { throw EngineError.allocation("blank") }
+        let zero: [UInt16] = [0, 0, 0, 0]
+        zero.withUnsafeBytes { t.replace(region: MTLRegionMake2D(0, 0, 1, 1), mipmapLevel: 0, withBytes: $0.baseAddress!, bytesPerRow: 8) }
+        blank = t
+        return t
     }
 
     func texture(_ format: MTLPixelFormat, _ width: Int, _ height: Int,

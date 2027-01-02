@@ -26,6 +26,7 @@ public final class EngineView: NSView {
     /// Another view on the same display is in front of this one.
     private var covered = false
     private var observers: [(NotificationCenter, any NSObjectProtocol)] = []
+    private weak var observedWindow: NSWindow?
 
     public init(scene: SceneKind, bundle: Bundle, fixedSlice: Int? = nil) {
         Self.made += 1
@@ -112,7 +113,7 @@ public final class EngineView: NSView {
         } else {
             // The window starts on the main display and moves, so ask it, and
             // ask again whenever it reports a change.
-            let id = window.screen.map { CanvasLayout.describe($0).id }
+            let id = window.screen.map(CanvasLayout.displayID)
             slice = session.layout.slices.first { $0.id == id }
         }
         guard let slice else {
@@ -140,7 +141,8 @@ public final class EngineView: NSView {
             window \(NSStringFromRect(window.frame), privacy: .public), drawing \(NSStringFromSize(pixels), privacy: .public) px, slice \(NSStringFromRect(slice.rect), privacy: .public), \
             ready in \((CACurrentMediaTime() - began) * 1000, format: .fixed(precision: 0), privacy: .public) ms
             """)
-            if !screensAsleep { new.start() }
+            let visible = fixedSlice == nil || window.occlusionState.contains(.visible)
+            if !screensAsleep, visible { new.start() }
             if fills { SessionCenter.shared.filled(slice.id, by: self) }
         } catch {
             Log.life.error("renderer failed: \(String(describing: error), privacy: .public)")
@@ -148,9 +150,14 @@ public final class EngineView: NSView {
     }
 
     private func tearDown(reason: String) {
+        clearObservers()
+        release(reason: reason)
+    }
+
+    private func clearObservers() {
         for (center, token) in observers { center.removeObserver(token) }
         observers = []
-        release(reason: reason)
+        observedWindow = nil
     }
 
     private func dropRenderer() {
@@ -179,7 +186,10 @@ public final class EngineView: NSView {
     }
 
     private func observe() {
-        guard observers.isEmpty, let window else { return }
+        guard let window else { return }
+        if observedWindow === window, !observers.isEmpty { return }
+        clearObservers()
+        observedWindow = window
         func on(_ center: NotificationCenter, _ name: Notification.Name, _ object: Any? = nil,
                 _ action: @escaping @MainActor (EngineView) -> Void) {
             let token = center.addObserver(forName: name, object: object, queue: .main) { [weak self] _ in
@@ -191,6 +201,12 @@ public final class EngineView: NSView {
         on(.default, NSWindow.didResizeNotification, window) { if !$0.inLiveResize { $0.configure() } }
         on(.default, NSApplication.didChangeScreenParametersNotification) { $0.configure() }
         on(.default, .displayControlsChanged) { $0.configure() }
+        if kind == .rain {
+            on(.default, .rainModeChanged) {
+                $0.dropRenderer()
+                $0.configure()
+            }
+        }
         if fixedSlice != nil {
             // A preview nobody can see costs nothing.
             on(.default, NSWindow.didChangeOcclusionStateNotification, window) {
@@ -202,13 +218,16 @@ public final class EngineView: NSView {
         let workspace = NSWorkspace.shared.notificationCenter
         on(workspace, NSWorkspace.screensDidSleepNotification) {
             $0.screensAsleep = true
-            $0.renderer?.stop()
-            Log.life.notice("screens asleep")
+            // Drop drawables and textures while the display is off instead of holding
+            // hundreds of MB of GPU memory overnight.
+            $0.dropRenderer()
+            Log.life.notice("screens asleep, footprint \(Log.footprintMB, format: .fixed(precision: 1), privacy: .public) MB")
         }
         on(workspace, NSWorkspace.screensDidWakeNotification) {
             $0.screensAsleep = false
             $0.configure()
-            $0.renderer?.start()
+            let visible = $0.fixedSlice == nil || $0.window?.occlusionState.contains(.visible) == true
+            if visible { $0.renderer?.start() }
             Log.life.notice("screens awake")
         }
 

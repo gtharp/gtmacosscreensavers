@@ -23,6 +23,9 @@ final class PipesScene: SaverScene {
 
     private let samples, sampleDepth, colour, depth, packed, soft, volume, shadow, wallLight: any MTLTexture
     private let bloom: [any MTLTexture]
+    /// Avoids recomputing volume, shadow map and wall light while geometry is stationary.
+    private enum StaticBake: Equatable { case none, holding(Int), resting(Int) }
+    private var staticBake = StaticBake.none
 
     private static let nearPlane: Float = 6, farPlane: Float = 70, distance: Float = 33
     private static let halfHeight: Float = 0.198 // tangent of half the vertical view
@@ -52,9 +55,9 @@ final class PipesScene: SaverScene {
         volumePipeline = try gpu.computePipeline("pipeVolume")
         shadowPipeline = try gpu.renderPipeline(vertex: "pipeShadowVertex", fragment: "pipeShadowFragment", format: .invalid)
         let hdr = MTLPixelFormat.rg11b10Float
-        pipePipeline = try gpu.renderPipeline(vertex: "pipeVertex", fragment: "pipeFragment", format: hdr) { $0.rasterSampleCount = 4 }
-        wallPipeline = try gpu.renderPipeline(vertex: "wallVertex", fragment: "wallFragment", format: hdr) { $0.rasterSampleCount = 4 }
-        glassPipeline = try gpu.renderPipeline(vertex: "pipeVertex", fragment: "glassFragment", format: hdr) {
+        pipePipeline = try gpu.renderPipeline(vertex: "pipeVertex", fragment: "pipeFragment", format: hdr, variant: "msaa4") { $0.rasterSampleCount = 4 }
+        wallPipeline = try gpu.renderPipeline(vertex: "wallVertex", fragment: "wallFragment", format: hdr, variant: "msaa4") { $0.rasterSampleCount = 4 }
+        glassPipeline = try gpu.renderPipeline(vertex: "pipeVertex", fragment: "glassFragment", format: hdr, variant: "glass4") {
             $0.rasterSampleCount = 4
             // Light from behind is multiplied by the tint, then reflections are added.
             $0.colorAttachments[0].blendingState = .enabled
@@ -125,16 +128,25 @@ final class PipesScene: SaverScene {
 
     func draw(_ commands: any MTL4CommandBuffer, into target: any MTLTexture, frame: FrameInfo) {
         kit.begin(commands, slot: frame.slot)
+        defer { kit.end() }
         world.advance(to: frame.time)
         let phase = world.phase(at: frame.time)
         let uniforms = uniforms(time: frame.time, local: phase.local, dissolve: phase.dissolve)
         let u = kit.constant(uniforms), finishes = kit.constants(world.palette.finishes)
 
-        kit.compute(volumePipeline, width: volume.width, height: volume.height, depth: volume.depth,
-                    constants: [u, world.cells.gpuAddress], textures: [volume])
+        let resting = phase.dissolve >= 1
+        let targetBake: StaticBake = if resting {
+            .resting(world.cycleIndex)
+        } else if phase.local > PipeWorld.growing + 0.6 && phase.dissolve == 0 {
+            .holding(world.cycleIndex)
+        } else {
+            .none
+        }
 
-        let solidTips = world.tips(at: phase.local, glass: false), glassTips = world.tips(at: phase.local, glass: true)
+        let solidTips = resting ? [] : world.tips(at: phase.local, glass: false)
+        let glassTips = resting ? [] : world.tips(at: phase.local, glass: true)
         let solidTipsAt = solidTips.isEmpty ? 0 : kit.constants(solidTips), glassTipsAt = glassTips.isEmpty ? 0 : kit.constants(glassTips)
+        let shapeConstants = PipeWorld.Shape.allCases.map { kit.constant(UInt32($0.rawValue)) }
         func drawPieces(_ e: any MTL4RenderCommandEncoder, glass: Bool) {
             func draw(_ shape: PipeWorld.Shape, _ address: MTLGPUAddress, _ count: Int) {
                 guard count > 0 else { return }
@@ -150,21 +162,28 @@ final class PipesScene: SaverScene {
             }
             draw(.ball, glass ? glassTipsAt : solidTipsAt, glass ? glassTips.count : solidTips.count)
         }
-        let shapeConstants = PipeWorld.Shape.allCases.map { kit.constant(UInt32($0.rawValue)) }
 
-        let shadowPass = MTL4RenderPassDescriptor()
-        shadowPass.depthAttachment.texture = shadow
-        shadowPass.depthAttachment.loadAction = .clear
-        shadowPass.depthAttachment.clearDepth = 1
-        shadowPass.depthAttachment.storeAction = .store
-        kit.render(shadowPass, constants: [u, u, finishes]) { e in
-            e.setRenderPipelineState(shadowPipeline)
-            e.setDepthStencilState(depthWrite)
-            e.setDepthBias(2, slopeScale: 2.5, clamp: 0.01)
-            drawPieces(e, glass: false)
+        if targetBake == .none || targetBake != staticBake {
+            kit.compute(volumePipeline, width: volume.width, height: volume.height, depth: volume.depth,
+                        constants: [u, world.cells.gpuAddress], textures: [volume])
+
+            let shadowPass = MTL4RenderPassDescriptor()
+            shadowPass.depthAttachment.texture = shadow
+            shadowPass.depthAttachment.loadAction = .clear
+            shadowPass.depthAttachment.clearDepth = 1
+            shadowPass.depthAttachment.storeAction = .store
+            kit.render(shadowPass, constants: [u, u, finishes]) { e in
+                if !resting {
+                    e.setRenderPipelineState(shadowPipeline)
+                    e.setDepthStencilState(depthWrite)
+                    e.setDepthBias(2, slopeScale: 2.5, clamp: 0.01)
+                    drawPieces(e, glass: false)
+                }
+            }
+
+            kit.fullscreen(wallLightPipeline, to: wallLight, constants: [u, kit.constant(texel(wallLight))], textures: [shadow])
+            staticBake = targetBake
         }
-
-        kit.fullscreen(wallLightPipeline, to: wallLight, constants: [u, kit.constant(texel(wallLight))], textures: [shadow])
 
         let pass = MTL4RenderPassDescriptor()
         pass.colorAttachments[0].texture = samples
@@ -180,18 +199,22 @@ final class PipesScene: SaverScene {
         kit.render(pass, constants: [u, u, finishes], textures: [volume, shadow, wallLight]) { e in
             e.setFrontFacing(.clockwise)
             e.setDepthStencilState(depthWrite)
-            e.setRenderPipelineState(pipePipeline)
-            e.setCullMode(.back)
-            drawPieces(e, glass: false)
+            if !resting {
+                e.setRenderPipelineState(pipePipeline)
+                e.setCullMode(.back)
+                drawPieces(e, glass: false)
+            }
             e.setCullMode(.none)
             e.setRenderPipelineState(wallPipeline)
             e.drawPrimitives(primitiveType: .triangle, vertexStart: 0, vertexCount: 6)
-            e.setRenderPipelineState(glassPipeline)
-            e.setDepthStencilState(depthTest)
-            // Far walls of the tubes, then near ones.
-            for side in [MTLCullMode.front, .back] {
-                e.setCullMode(side)
-                drawPieces(e, glass: true)
+            if !resting {
+                e.setRenderPipelineState(glassPipeline)
+                e.setDepthStencilState(depthTest)
+                // Far walls of the tubes, then near ones.
+                for side in [MTLCullMode.front, .back] {
+                    e.setCullMode(side)
+                    drawPieces(e, glass: true)
+                }
             }
         }
 
@@ -215,10 +238,11 @@ final class PipesScene: SaverScene {
     // MARK: - Camera
 
     private func uniforms(time: Double, local: Double, dissolve: Double) -> PipesUniforms {
-        // A slow drift, the same for every display.
-        let t = Float(time)
-        let eye = SIMD3<Float>(sin(t * 0.045) * 2.6, 1.3 + sin(t * 0.031 + 1) * 1.1, Self.distance + sin(t * 0.027) * 1.0)
-        let aim = SIMD3<Float>(sin(t * 0.045) * 0.5, 0.05, 0)
+        // A slow drift, the same for every display. Computed in Double so multi-day runs stay smooth.
+        let eye = SIMD3<Float>(Float(sin(time * 0.045) * 2.6),
+                               Float(1.3 + sin(time * 0.031 + 1) * 1.1),
+                               Self.distance + Float(sin(time * 0.027)))
+        let aim = SIMD3<Float>(Float(sin(time * 0.045) * 0.5), 0.05, 0)
 
         // One camera for the whole canvas. Each display takes its own off-centre
         // window through it, so pipes line up across the gap.

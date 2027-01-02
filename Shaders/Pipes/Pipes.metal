@@ -379,5 +379,5 @@ fragment float4 pipesFinish(float4 pos [[position]], constant PipesUniforms &u [
     float k = smoothstep(0.8, 2.4, own);
     float3 c = mix(colour.read(uint2(pos.xy)).rgb, blurred.rgb, k);
     c = mix(c, bloom.sample(smooth, uv).rgb / 3.2, 0.055);
-    return float4(encodeSRGB(neutral(c * 1.25)) + dither(pos.xy, u.time), 1);
+    return float4(encodeSRGB(neutral(c * 1.25)) + dither(pos.xy, uint(u.time * 60)), 1);
 }

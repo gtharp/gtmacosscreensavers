@@ -49,8 +49,10 @@ final class Installer {
     }
 
     private func isRegistered() async -> Bool {
-        let listed = await run("/usr/bin/pluginkit", ["-mADv", "-p", "com.apple.screensaver"]).output
-        return savers.allSatisfy { listed.contains($0.path) }
+        let lines = await run("/usr/bin/pluginkit", ["-mADv", "-p", "com.apple.screensaver"]).output.split(separator: "\n")
+        return savers.allSatisfy { saver in
+            lines.contains { !$0.hasPrefix("-") && !$0.hasPrefix("!") && $0.hasSuffix("\t" + saver.path) }
+        }
     }
 
     /// Also run by "Repair".
@@ -80,6 +82,7 @@ final class Installer {
         do {
             let files = FileManager.default
             let new = files.temporaryDirectory.appending(path: "GT Savers \(UUID().uuidString).app")
+            defer { try? files.removeItem(at: new) }
             try files.copyItem(at: bundle, to: new)
             try await Self.replace(Self.home, with: new)
             try await Self.relaunch(Self.home)
