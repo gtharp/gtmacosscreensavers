@@ -12,19 +12,22 @@ final class RainScene: SaverScene {
     private let session: SaverSession
     private let kit: PassKit
     private let atlas: GlyphAtlas
-    private let clock: ClockText
+    private let clock: ClockText?
     private let layers: [RainLayer]
     private var drawn: Appearance?
 
     private let cellsPipeline: any MTLComputePipelineState
-    private let hiddenPipeline, blurPipeline, glowPipeline: any MTLRenderPipelineState
-    private let downPipeline, upPipeline, finishPipeline: any MTLRenderPipelineState
+    private let hiddenPipeline, blurPipeline: (any MTLRenderPipelineState)?
+    private let glowPipeline, downPipeline, upPipeline, finishPipeline: any MTLRenderPipelineState
 
-    private let cells, hidden, blurA, blurB: any MTLTexture
+    private let cells, hidden, blurA: any MTLTexture
+    private let blurB: (any MTLTexture)?
     private let bloom: [any MTLTexture]
 
     var allocations: [any MTLAllocation] {
-        kit.allocations + clock.allocations + [atlas.texture, cells, hidden, blurA, blurB] + bloom
+        var list = kit.allocations + (clock?.allocations ?? []) + [atlas.texture, cells, hidden, blurA] + bloom
+        if let blurB { list.append(blurB) }
+        return list
     }
 
     init(gpu: GPU, slice: DisplaySlice, session: SaverSession, format: MTLPixelFormat, pixels: CGSize) throws {
@@ -32,7 +35,18 @@ final class RainScene: SaverScene {
         self.session = session
         kit = try PassKit(gpu: gpu)
         atlas = try gpu.glyphAtlas()
-        clock = try ClockText(gpu: gpu)
+        let withHidden = RainControls.shared.mode == .time || RainControls.shared.hasRequest
+        if withHidden {
+            if let shared = session.clock {
+                clock = shared
+            } else {
+                let created = try ClockText(gpu: gpu)
+                session.clock = created
+                clock = created
+            }
+        } else {
+            clock = nil
+        }
 
         // Far, main and near sheets. Numbers are cell width in points, speed in
         // cells a second, brightness, blur in pixels, stream density, hidden pull.
@@ -53,8 +67,8 @@ final class RainScene: SaverScene {
         }
 
         cellsPipeline = try gpu.computePipeline("rainCells")
-        hiddenPipeline = try gpu.fullscreenPipeline(fragment: "hiddenScene", format: .rgba16Float)
-        blurPipeline = try gpu.fullscreenPipeline(fragment: "hiddenBlur", format: .rgba16Float)
+        hiddenPipeline = withHidden ? try gpu.fullscreenPipeline(fragment: "hiddenScene", format: .rgba16Float) : nil
+        blurPipeline = withHidden ? try gpu.fullscreenPipeline(fragment: "hiddenBlur", format: .rgba16Float) : nil
         glowPipeline = try gpu.fullscreenPipeline(fragment: "rainGlow", format: .rg11b10Float)
         downPipeline = try gpu.fullscreenPipeline(fragment: "bloomDown", format: .rg11b10Float)
         upPipeline = try gpu.fullscreenPipeline(fragment: "bloomUp", format: .rg11b10Float, additive: true)
@@ -71,41 +85,59 @@ final class RainScene: SaverScene {
         guard let cells = gpu.device.makeTexture(descriptor: d) else { throw EngineError.allocation("cells") }
         self.cells = cells
 
-        // One texel per 3 points: a few per character.
-        let hw = Int(slice.rect.width / 3), hh = Int(slice.rect.height / 3)
-        hidden = try gpu.texture(.rgba16Float, hw, hh)
-        blurA = try gpu.texture(.rgba16Float, hw / 2, hh / 2)
-        blurB = try gpu.texture(.rgba16Float, hw / 2, hh / 2)
+        if withHidden {
+            // One texel per 3 points: a few per character.
+            let hw = Int(slice.rect.width / 3), hh = Int(slice.rect.height / 3)
+            hidden = try gpu.texture(.rgba16Float, hw, hh)
+            blurA = try gpu.texture(.rgba16Float, hw / 2, hh / 2)
+            blurB = try gpu.texture(.rgba16Float, hw / 2, hh / 2)
+        } else {
+            // Plain mode never reads hidden scenes; a 1x1 zeroed placeholder saves ~14 MB per display.
+            let blank = try gpu.blankTexture()
+            hidden = blank
+            blurA = blank
+            blurB = nil
+        }
         let w = Int(pixels.width), h = Int(pixels.height)
         bloom = try (1...6).map { try gpu.texture(.rg11b10Float, w >> $0, h >> $0) }
     }
 
     func draw(_ commands: any MTL4CommandBuffer, into target: any MTLTexture, frame: FrameInfo) {
         kit.begin(commands, slot: frame.slot)
+        defer { kit.end() }
         let controls = RainControls.shared
         let origin = simd_float2(Float(slice.rect.minX), Float(slice.rect.minY))
         let size = simd_float2(Float(slice.rect.width), Float(slice.rect.height))
-        let appearance = controls.appearance(at: frame.time, session: session)
+        let appearance = clock != nil ? controls.appearance(at: frame.time, session: session) : nil
         let amount = appearance?.isShowing(at: frame.time) == true ? controls.strength : 0
+
+        let whole = frame.time.rounded(.down)
+        let timeSec = UInt32(truncatingIfNeeded: UInt64(max(0, whole)))
+        let timeFrac = Float(frame.time - whole)
 
         let common = SliceUniforms(origin: origin, size: size,
                                    canvas: [Float(session.layout.size.width), Float(session.layout.size.height)],
                                    pixels: [Float(target.width), Float(target.height)])
-        let u = kit.constant(RainUniforms(slice: common, time: Float(frame.time), hiddenAmount: amount,
+        let u = kit.constant(RainUniforms(slice: common, timeSec: timeSec, timeFrac: timeFrac, hiddenAmount: amount,
                                           glyphCount: Float(atlas.count), oddGlyphStart: Float(atlas.oddStart),
                                           arriving: Float(frame.time - (appearance?.start ?? 0)),
                                           drip: Float(appearance?.drip(at: frame.time) ?? -1),
                                           bend: (appearance?.bend(at: frame.time) ?? 0) * controls.strength,
                                           seed: session.seed, layerCount: UInt32(layers.count)))
 
-        if let appearance, amount > 0, clock.update() || drawn != appearance {
+        if let clock, let appearance, amount > 0, clock.update() || drawn != appearance {
             drawn = appearance
-            drawHidden(appearance, origin: origin, size: size)
+            drawHidden(appearance, clock: clock, origin: origin, size: size)
         }
 
-        for layer in layers {
-            kit.compute(cellsPipeline, width: Int(layer.count.x), height: Int(layer.count.y),
-                        constants: [u, kit.constant(layer)], textures: [cells, hidden])
+        // All three sheets write to disjoint array slices, so one encoder lets the GPU overlap them.
+        kit.computeBatch(cellsPipeline, textures: [cells, hidden]) { e in
+            kit.set(u, at: 0)
+            for layer in layers {
+                kit.set(kit.constant(layer), at: 1)
+                e.dispatchThreads(threadsPerGrid: MTLSize(width: Int(layer.count.x), height: Int(layer.count.y), depth: 1),
+                                  threadsPerThreadgroup: MTLSize(width: 8, height: 8, depth: 1))
+            }
         }
         let sheets = kit.constants(layers), sources = [cells, atlas.texture, hidden, blurA]
         kit.fullscreen(glowPipeline, to: bloom[0], constants: [u, sheets], textures: sources)
@@ -122,7 +154,8 @@ final class RainScene: SaverScene {
     private func texel(_ t: any MTLTexture) -> simd_float2 { [1 / Float(t.width), 1 / Float(t.height)] }
 
     /// Once per appearance, or when the minute changes during one.
-    private func drawHidden(_ appearance: Appearance, origin: simd_float2, size: simd_float2) {
+    private func drawHidden(_ appearance: Appearance, clock: ClockText, origin: simd_float2, size: simd_float2) {
+        guard let hiddenPipeline, let blurPipeline, let blurB else { return }
         let middle = simd_float2(Float(session.layout.size.width), Float(session.layout.size.height)) / 2
         let unit = size.y / 2
         // The time steps along the displays; the machine takes the one beside it.
@@ -144,7 +177,8 @@ final class RainScene: SaverScene {
         // one alone takes the halves in turn.
         let mine = slices.firstIndex { $0.rect == slice.rect } ?? 0
         let half = slices.count > 1 ? mine % 2 : appearance.number % 2
-        let city = centre(mine) + [half == 0 ? 16 / 9 : -16 / 9, 0]
+        let aspect = Float(slice.rect.width / max(slice.rect.height, 1))
+        let city = centre(mine) + [half == 0 ? aspect : -aspect, 0]
         // With a single display the machine comes instead of the time.
         let alone = appearance.companion == .machine && slices.count < 2
         let h = HiddenUniforms(origin: (origin - middle) / unit, size: size / unit,

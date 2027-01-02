@@ -89,8 +89,8 @@ public struct CanvasLayout: Equatable, Sendable {
             var s = screens[i]
             let f = frames[i]
             let gap = gapMM * s.pointsPerMM
-            let columns = depth(i) { $0.maxX <= $1.minX + edge }
-            let rows = depth(i) { $0.minY >= $1.maxY - edge }
+            let columns = depth(i) { $0.maxX <= $1.minX + edge && $0.minX < $1.minX }
+            let rows = depth(i) { $0.minY >= $1.maxY - edge && $0.maxY > $1.maxY }
             s.rect = CGRect(x: f.minX - bounds.minX + CGFloat(columns) * gap,
                             y: bounds.maxY - f.maxY + CGFloat(rows) * gap,
                             width: f.width, height: f.height)
@@ -102,9 +102,13 @@ public struct CanvasLayout: Equatable, Sendable {
         size = all.isNull ? .zero : all.size
     }
 
-    static func describe(_ screen: NSScreen) -> DisplaySlice {
+    static func displayID(of screen: NSScreen) -> CGDirectDisplayID {
         let key = NSDeviceDescriptionKey("NSScreenNumber")
-        let id = (screen.deviceDescription[key] as? NSNumber)?.uint32Value ?? 0
+        return (screen.deviceDescription[key] as? NSNumber)?.uint32Value ?? 0
+    }
+
+    static func describe(_ screen: NSScreen) -> DisplaySlice {
+        let id = displayID(of: screen)
         let backing = screen.convertRectToBacking(screen.frame).size
         let mm = CGDisplayScreenSize(id)
         return DisplaySlice(id: id, name: screen.localizedName, rect: screen.frame,

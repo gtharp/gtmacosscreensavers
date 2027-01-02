@@ -9,7 +9,9 @@ final class DisplayRenderer: NSObject, @MainActor CAMetalDisplayLinkDelegate {
     private let gpu: GPU
     private let session: SaverSession
     private let scene: any SaverScene
+    #if !SHIP
     private let stats: FrameStats
+    #endif
 
     private let queue: any MTL4CommandQueue
     private let commands: any MTL4CommandBuffer
@@ -32,7 +34,9 @@ final class DisplayRenderer: NSObject, @MainActor CAMetalDisplayLinkDelegate {
         refreshRate = max(slice.refreshRate, 1)
         scene = try kind.make(gpu: gpu, slice: slice, session: session, format: displayFormat, pixels: pixels)
         refreshesPerFrame = max(1, Int((Double(refreshRate) / Double(scene.framesPerSecond)).rounded()))
+        #if !SHIP
         stats = FrameStats(label: "s\(session.number) \(slice.name)", frame: Double(refreshesPerFrame) / Double(refreshRate))
+        #endif
 
         let device = gpu.device
         guard let queue = device.makeMTL4CommandQueue(), let commands = device.makeCommandBuffer(),
@@ -86,6 +90,7 @@ final class DisplayRenderer: NSObject, @MainActor CAMetalDisplayLinkDelegate {
     func stop() {
         link?.invalidate() // also takes it off the run loop
         link = nil
+        lastTarget = 0
     }
 
     var isRunning: Bool { link != nil }
@@ -93,18 +98,22 @@ final class DisplayRenderer: NSObject, @MainActor CAMetalDisplayLinkDelegate {
     /// Lets the GPU finish before our buffers go; Metal 4 does not retain them.
     func drain() {
         stop()
-        if frame > 0 { _ = finished.wait(untilSignaledValue: frame, timeoutMS: 200) }
+        if frame > 0 { _ = finished.wait(untilSignaledValue: frame, timeoutMS: 2000) }
     }
 
     func metalDisplayLink(_ link: CAMetalDisplayLink, needsUpdate update: CAMetalDisplayLink.Update) {
         let target = update.targetPresentationTimestamp
         guard target - lastTarget > (Double(refreshesPerFrame) - 0.5) / Double(refreshRate) else { return }
         lastTarget = target
+        #if !SHIP
         stats.callback(at: CACurrentMediaTime())
+        #endif
         let next = frame + 1
         if next > UInt64(framesInFlight),
            !finished.wait(untilSignaledValue: next - UInt64(framesInFlight), timeoutMS: 4) {
+            #if !SHIP
             stats.skipped()
+            #endif
             return
         }
         frame = next
@@ -118,15 +127,18 @@ final class DisplayRenderer: NSObject, @MainActor CAMetalDisplayLinkDelegate {
         scene.draw(commands, into: drawable.texture, frame: FrameInfo(time: time, slot: slot))
         commands.endCommandBuffer()
 
+        queue.waitForDrawable(drawable)
+        #if !SHIP
         let stats = stats
         let options = MTL4CommitOptions()
         options.addFeedbackHandler { @Sendable feedback in
             stats.gpu(feedback.gpuEndTime - feedback.gpuStartTime, failed: feedback.error != nil)
         }
         drawable.addPresentedHandler { @Sendable in stats.presented(at: $0.presentedTime, target: target) }
-
-        queue.waitForDrawable(drawable)
         queue.commit([commands], options: options)
+        #else
+        queue.commit([commands])
+        #endif
         queue.signalDrawable(drawable)
         queue.signalEvent(finished, value: frame)
         // Plain present only: display-link drawables throw on present(at:).

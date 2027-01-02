@@ -1,8 +1,8 @@
 import SaverEngine
 import ScreenSaver
 
-/// The one view both formats share: a ScreenSaverView holding an EngineView,
-/// which starts and stops itself as it joins and leaves a window.
+/// A ScreenSaverView holding an EngineView, which starts and stops itself as
+/// it joins and leaves a window.
 final class SaverHostView: ScreenSaverView {
     private let engineView: EngineView
 

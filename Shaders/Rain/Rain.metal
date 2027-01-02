@@ -9,10 +9,20 @@ constexpr sampler linearClamp(filter::linear, address::clamp_to_edge);
 // displays agree without sharing any state.
 
 // Slow, screen-sized patches of darkness that wander through the rain.
-static float shadowMass(float2 p, float t, uint seed) {
+static float shadowMass(float2 p, uint timeSec, float timeFrac, float rate, uint seed) {
     float2 q = p / 900 + float2(rnd(seed, 1, 1), rnd(seed, 2, 1)) * 100;
-    float n = noise(q + float2(t * 0.021, -t * 0.034)) * 0.65 + noise(q * 2.3 - float2(t * 0.03, t * 0.05)) * 0.35;
+    float2 v1 = float2(0.021f, -0.034f) * rate, v2 = float2(0.03f, 0.05f) * rate;
+    float2 d1 = float(timeSec) * v1 + timeFrac * v1;
+    float2 d2 = float(timeSec) * v2 + timeFrac * v2;
+    float n = noise(q + d1) * 0.65 + noise(q * 2.3 - d2) * 0.35;
     return smoothstep(0.24, 0.62, n);
+}
+
+// Keeps sin() arguments bounded so multi-day runs stay smooth under fast-math.
+static float wrappedSin(uint timeSec, float timeFrac, float freq, float phase) {
+    uint t1 = timeSec >> 10, t0 = timeSec & 1023u;
+    float r1 = fmod(1024.0f * freq, 2.0f * M_PI_F);
+    return sin(fmod(float(t1) * r1, 2.0f * M_PI_F) + (float(t0) + timeFrac) * freq + phase);
 }
 
 static uint saltOf(constant RainUniforms &u, constant RainLayer &layer) { return u.seed + layer.index * 7919; }
@@ -58,31 +68,41 @@ kernel void rainCells(uint2 id [[thread_position_in_grid]],
     float density = mix(layer.density, mix(0.30, 1.0, light), pull * 0.8);
 
     float b = 0, head = 0;
+    uint t2 = u.timeSec >> 20, t1 = (u.timeSec >> 10) & 1023u, t0 = u.timeSec & 1023u;
+    float tLo = float(t0) + u.timeFrac;
     for (uint k = 0; k < 2; k++) {
         uint s = salt + k * 104729;
         float r = rnd(col, s, 1);
         float speed = layer.speed * mix(0.30, 1.55, r * r);
         float gap = mix(46, 120, rnd(col, s, 2));
-        float d = u.time * speed + rnd(col, s, 3) * gap * 9 + 2000 - float(cell.y);
-        float n = floor(d / gap), behind = d - n * gap;
-        if (rnd(col, uint(int(n) + 4096), s + 4) > density) continue;
-        float len = mix(10, 54, pow(rnd(col, uint(int(n) + 4096), s + 5), 1.6)) * trailScale;
+        // Reduce elapsed time in 1024 s blocks so multi-day runs keep full sub-cell precision.
+        float step1 = 1024.0f * speed;
+        float q1 = floor(step1 / gap), r1 = step1 - q1 * gap;
+        float step2 = 1024.0f * r1;
+        float q2 = floor(step2 / gap), r2 = step2 - q2 * gap;
+        uint nBase = t2 * (uint(q1) * 1024u + uint(q2)) + t1 * uint(q1);
+        float d = float(t2) * r2 + float(t1) * r1 + tLo * speed + rnd(col, s, 3) * gap * 9 + 2000 - float(cell.y);
+        int nExtra = int(floor(d / gap));
+        float behind = d - float(nExtra) * gap;
+        uint streamId = nBase + uint(nExtra + 4096);
+        if (rnd(col, streamId, s + 4) > density) continue;
+        float len = mix(10, 54, pow(rnd(col, streamId, s + 5), 1.6)) * trailScale;
         float trail = pow(saturate(1 - behind / len), 1.35) * smoothstep(0.0, 0.35, behind);
-        b = max(b, trail * mix(0.35, 1.0, rnd(col, uint(int(n) + 4096), s + 6)));
+        b = max(b, trail * mix(0.35, 1.0, rnd(col, streamId, s + 6)));
         // Only some streams have a burning head. The rest just arrive.
-        float burn = step(0.66, rnd(col, uint(int(n) + 4096), s + 8));
+        float burn = step(0.66, rnd(col, streamId, s + 8));
         head = max(head, smoothstep(0.0, 0.25, behind) * smoothstep(2.0, 0.6, behind) * mix(0.16, 1.0, burn));
     }
 
     // Uneven character brightness, with a slow flicker.
     float grain = rnd(col, row, salt + 21);
-    b *= mix(0.55, 1.15, grain) * (0.88 + 0.12 * sin(u.time * (1.5 + 5 * grain) + grain * 40));
-    float mass = shadowMass(p, u.time, u.seed);
+    b *= mix(0.55, 1.15, grain) * (0.88 + 0.12 * wrappedSin(u.timeSec, u.timeFrac, 1.5 + 5 * grain, grain * 40));
+    float mass = shadowMass(p, u.timeSec, u.timeFrac, 1.0, u.seed);
     b *= mix(0.22, 1.35, mix(mass, 1.0, pull * 0.7));
     head *= mix(0.45, 1.0, mass);
 
     // The hidden scene: dim what is in shadow, feed what is lit.
-    float shimmer = 0.62 + 0.38 * sin(u.time * (0.7 + 1.6 * grain) + grain * 60);
+    float shimmer = 0.62 + 0.38 * wrappedSin(u.timeSec, u.timeFrac, 0.7 + 1.6 * grain, grain * 60);
     b *= mix(1.0, 0.04 + 1.65 * light, pull);
     b = max(b, pull * light * 0.62 * shimmer * mix(0.55, 1.0, grain));
     head *= mix(1.0, 0.10 + 1.1 * light, pull);
@@ -124,11 +144,13 @@ kernel void rainCells(uint2 id [[thread_position_in_grid]],
 
     // Characters change now and then, faster near a head.
     float rate = mix(0.12, 1.6, pow(rnd(col, row, salt + 22), 3.0)) + head * 9;
-    uint tick = uint(u.time * rate + rnd(col, row, salt + 23) * 16);
+    float stepT = 1024.0f * rate;
+    float qT = floor(stepT), rT = stepT - qT;
+    uint tick = (u.timeSec >> 10) * uint(qT) + uint(float(u.timeSec >> 10) * rT + tLo * rate + rnd(col, row, salt + 23) * 16);
     float pick = rnd(col, row, salt + 1000 + tick), odd = rnd(row, col, salt + 5000 + tick);
     float glyph = odd < 0.05 ? mix(u.oddGlyphStart, u.glyphCount, pick) : pick * u.oddGlyphStart;
     // The background's haze rides along, since it is far too soft to need every pixel.
-    float haze = layer.index == 0 ? shadowMass(p * 1.4 + 500, u.time * 0.8, u.seed + 3) : 0;
+    float haze = layer.index == 0 ? shadowMass(p * 1.4 + 500, u.timeSec, u.timeFrac, 0.8, u.seed + 3) : 0;
     cells.write(float4(b, head, floor(glyph), haze), id, layer.index);
 }
 
@@ -193,5 +215,5 @@ fragment float4 rainFinish(float4 pos [[position]],
     float2 e = abs(p / u.slice.canvas * 2 - 1);
     c *= mix(1.0, 0.42, smoothstep(0.45, 1.0, e.y)) * mix(1.0, 0.55, smoothstep(0.70, 1.0, e.x));
     c = 1 - exp(-c * 1.35);
-    return float4(encodeSRGB(c) + dither(pos.xy, u.time), 1);
+    return float4(encodeSRGB(c) + dither(pos.xy, u.timeSec * 60u + uint(u.timeFrac * 60.0f)), 1);
 }

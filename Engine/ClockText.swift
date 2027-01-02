@@ -1,3 +1,4 @@
+import Accelerate
 import AppKit
 import Metal
 
@@ -23,16 +24,20 @@ final class ClockText {
             guard let t = gpu.device.makeTexture(descriptor: d) else { throw EngineError.allocation("clock") }
             return t
         }
+        time.locale = .autoupdatingCurrent
+        time.timeZone = .autoupdatingCurrent
         time.setLocalizedDateFormatFromTemplate("jjmm") // 12 or 24 hour, as set on this Mac
         time.amSymbol = ""
         time.pmSymbol = ""
+        date.locale = .autoupdatingCurrent
+        date.timeZone = .autoupdatingCurrent
         date.setLocalizedDateFormatFromTemplate("EEEddMMM")
     }
 
     /// True when the text changed.
     func update(_ now: Date = .now) -> Bool {
         var clock = time.string(from: now).trimmingCharacters(in: .whitespaces)
-        if clock.count < 5 { clock = "0" + clock }
+        if clock.prefix(while: \.isNumber).count == 1 { clock = "0" + clock }
         let day = date.string(from: now).uppercased().replacingOccurrences(of: ",", with: "")
         guard clock + day != shown else { return false }
         shown = clock + day
@@ -74,24 +79,30 @@ final class ClockText {
         textures[current].replace(region: MTLRegionMake2D(0, 0, w, h), mipmapLevel: 0, withBytes: out, bytesPerRow: w * 2)
     }
 
-    /// Two passes of a running box blur in each direction.
+    /// Two passes of a box blur using vImage.
     private static func blurred(_ source: [UInt8], _ w: Int, _ h: Int, _ r: Int) -> [UInt8] {
-        var a = source, b = source
-        func pass(_ count: Int, _ lines: Int, _ step: Int, _ lineStep: Int) {
-            for l in 0..<lines {
-                let o = l * lineStep
-                var sum = 0
-                for i in -r...r { sum += Int(a[o + min(max(i, 0), count - 1) * step]) }
-                for i in 0..<count {
-                    b[o + i * step] = UInt8(sum / (2 * r + 1))
-                    sum += Int(a[o + min(i + r + 1, count - 1) * step]) - Int(a[o + max(i - r, 0) * step])
+        let kernel = UInt32(2 * r + 1)
+        let flags = vImage_Flags(kvImageEdgeExtend)
+        var a = source, b = [UInt8](repeating: 0, count: w * h)
+        let tempBytes = a.withUnsafeMutableBufferPointer { srcPtr in
+            b.withUnsafeMutableBufferPointer { dstPtr in
+                var src = vImage_Buffer(data: srcPtr.baseAddress, height: vImagePixelCount(h), width: vImagePixelCount(w), rowBytes: w)
+                var dst = vImage_Buffer(data: dstPtr.baseAddress, height: vImagePixelCount(h), width: vImagePixelCount(w), rowBytes: w)
+                return vImageBoxConvolve_Planar8(&src, &dst, nil, 0, 0, kernel, kernel, 0, flags | vImage_Flags(kvImageGetTempBufferSize))
+            }
+        }
+        var temp = [UInt8](repeating: 0, count: max(tempBytes, 0))
+        for _ in 0..<2 {
+            a.withUnsafeMutableBufferPointer { srcPtr in
+                b.withUnsafeMutableBufferPointer { dstPtr in
+                    temp.withUnsafeMutableBytes { scratch in
+                        var src = vImage_Buffer(data: srcPtr.baseAddress, height: vImagePixelCount(h), width: vImagePixelCount(w), rowBytes: w)
+                        var dst = vImage_Buffer(data: dstPtr.baseAddress, height: vImagePixelCount(h), width: vImagePixelCount(w), rowBytes: w)
+                        _ = vImageBoxConvolve_Planar8(&src, &dst, scratch.baseAddress, 0, 0, kernel, kernel, 0, flags)
+                    }
                 }
             }
             swap(&a, &b)
-        }
-        for _ in 0..<2 {
-            pass(w, h, 1, w)
-            pass(h, w, w, 1)
         }
         return a
     }

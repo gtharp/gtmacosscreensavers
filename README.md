@@ -18,11 +18,11 @@ RAIN has two modes, chosen in the app. Plain is only rain. In Time the rain slow
 
 On several displays, the app offers one wide picture, the same on each, or a different one on each.
 
-**Status:** 1.0 is out. Left to do: a long overnight test.
+**Status:** 1.1 is out.
 
 ## Development
 
-Stills: `GT Savers --still <folder> --saver rain|pipes --time 60 --seed 7 --show none|city|machine --strength 0.55 --palette 0`. `--show` brings up the time, with that beside it. Add `--frames 90` to time the GPU. `--clip out.mp4 --seconds 20` makes a movie instead. `--arrangement span|mirror|independent` tries a display setting.
+Stills: `GT Savers --still <folder> --saver rain|pipes --time 60 --seed 7 --show none|city|machine --strength 0.55`. `--show` brings up the time, with that beside it. Add `--frames 90` to time the GPU. `--clip out.mp4 --seconds 20` makes a movie instead. `--arrangement span|mirror|independent` tries a display setting.
 
 `--try-update feed.json` runs the updater against a local copy of GitHub's answer, and `--verify <app>` says whether an update would be accepted. None of these options are in the download.
 

@@ -9,7 +9,8 @@ final class PipeWorld {
     struct Batch { var buffer: any MTLBuffer; var count = 0 }
 
     static let radius: Float = 0.25
-    private static let growing = 62.0, holding = 7.0, dissolving = 4.0, resting = 0.8
+    static let growing = 62.0
+    private static let holding = 7.0, dissolving = 4.0, resting = 0.8
     static let cycle = growing + holding + dissolving + resting
     private static let stepsPerSecond = 5.0
     private static let active = 7
@@ -27,8 +28,7 @@ final class PipeWorld {
     private var pipes: [Pipe] = []
     private var nextFinish = 0
     private var random = SplitMix(state: 0)
-    private(set) var palette = PipePalette.all[0]
-    private var chosen = 0
+    let palette = PipePalette.midnight
 
     private struct Pipe {
         var cell: SIMD3<Int32>
@@ -91,10 +91,11 @@ final class PipeWorld {
     // MARK: - Growing
 
     func advance(to time: Double) {
-        let index = Int(time / Self.cycle)
-        // A new palette replays this cycle's steps, so the layout appears at once.
-        if index != cycleIndex || chosen != PipeControls.shared.palette { begin(index) }
-        let local = min(time - Double(index) * Self.cycle, Self.growing)
+        // Cycles are strictly monotonic so two displays with slightly staggered
+        // presentation timestamps can never ping-pong across a cycle boundary.
+        let index = max(Int(time / Self.cycle), cycleIndex)
+        if index != cycleIndex { begin(index) }
+        let local = min(max(0, time - Double(cycleIndex) * Self.cycle), Self.growing)
         while Double(step) / Self.stepsPerSecond <= local {
             grow(at: Double(step) / Self.stepsPerSecond)
             step += 1
@@ -107,8 +108,6 @@ final class PipeWorld {
         taken = []
         pipes = []
         random = SplitMix(state: UInt64(seed) << 20 ^ UInt64(index + 1) &* 0x9E37_79B9)
-        chosen = PipeControls.shared.palette
-        palette = PipePalette.all[chosen]
         nextFinish = Int.random(in: 0..<palette.finishes.count, using: &random)
         for i in sets[index & 1].indices { sets[index & 1][i].count = 0 }
         let cells = cellBuffers[index & 1]

@@ -36,7 +36,7 @@ struct SettingsView: View {
         } message: {
             Text("This removes RAIN, PIPES and their settings, and moves the app to the Trash. If one of them is your screen saver, macOS goes back to its own.")
         }
-        .alert("GT Savers", isPresented: .constant(installer.problem != nil)) {
+        .alert("GT Savers", isPresented: Binding(get: { installer.problem != nil }, set: { if !$0 { installer.problem = nil } })) {
             Button("OK") { installer.problem = nil }
         } message: { Text(installer.problem ?? "") }
     }
@@ -54,6 +54,8 @@ struct SettingsView: View {
                 }
             }
             .frame(height: screens > 1 ? 190 : 280)
+            .accessibilityElement(children: .ignore)
+            .accessibilityAddTraits(.isImage)
             .accessibilityLabel("Preview of \(saver == .rain ? "RAIN" : "PIPES")")
 
             Picker("Saver", selection: $saver) {
@@ -69,7 +71,7 @@ struct SettingsView: View {
     private func aspect(_ i: Int) -> CGFloat {
         guard NSScreen.screens.indices.contains(i) else { return 16 / 9 }
         let f = NSScreen.screens[i].frame
-        return f.width / f.height
+        return f.width / max(f.height, 1)
     }
 
     // MARK: - Settings
@@ -82,6 +84,7 @@ struct SettingsView: View {
             }
             if mode == .time {
                 Slider(value: $strength, in: 0.2...1) { Text("How clearly") } minimumValueLabel: { Text("Faint") } maximumValueLabel: { Text("Clear") }
+                    .accessibilityValue("\(Int((strength * 100).rounded())) percent")
                 LabeledContent("See it now") {
                     HStack {
                         Button("Time") { RainControls.shared.showNow(.none) }
@@ -106,7 +109,10 @@ struct SettingsView: View {
                 LabeledContent {
                     HStack {
                         // Saved on release: each change draws the previews afresh.
-                        Slider(value: $gap, in: 0...60) { if !$0 { saveDisplays() } }.frame(width: 200)
+                        Slider(value: $gap, in: 0...60) { Text("Frame between displays") } onEditingChanged: { if !$0 { saveDisplays() } }
+                            .labelsHidden()
+                            .accessibilityValue("\(Int(gap.rounded())) millimeters")
+                            .frame(width: 200)
                         Text("\(Int(gap)) mm").monospacedDigit().foregroundStyle(.secondary).frame(width: 48, alignment: .trailing)
                     }
                 } label: {

@@ -8,6 +8,8 @@ public final class SaverSession {
     public internal(set) var layout: CanvasLayout { didSet { parts = [:]; world = nil } }
     /// Simulation state every display draws from, made by the first scene to need it.
     var world: AnyObject?
+    /// Clock texture shared across displays when RAIN shows the time.
+    var clock: ClockText?
     private var parts: [String: SaverSession] = [:]
 
     init(number: Int, seed: UInt32, start: CFTimeInterval, layout: CanvasLayout) {
@@ -36,10 +38,12 @@ public final class SaverSession {
 final class SessionCenter {
     static let shared = SessionCenter()
 
+    private struct WeakView { weak var view: EngineView? }
+
     private var current: SaverSession?
     private var users: [ObjectIdentifier: SaverSession] = [:]
     /// Full-size views by display, newest last. Only the newest one draws.
-    private var stacks: [CGDirectDisplayID: [EngineView]] = [:]
+    private var stacks: [CGDirectDisplayID: [WeakView]] = [:]
     private var count = 0
     private var observers: [any NSObjectProtocol] = []
 
@@ -76,22 +80,29 @@ final class SessionCenter {
 
     /// Called when a view starts filling a display.
     func filled(_ display: CGDirectDisplayID, by view: EngineView) {
-        for id in stacks.keys { stacks[id]?.removeAll { $0 === view } }
-        stacks[display, default: []].append(view)
+        pruneStacks(excluding: view)
+        stacks[display, default: []].append(WeakView(view: view))
         // By age, because an old view can be told to start again late.
-        stacks[display]?.sort { $0.number < $1.number }
-        stacks[display]?.dropLast().forEach { $0.cover() }
+        stacks[display]?.sort { ($0.view?.number ?? 0) < ($1.view?.number ?? 0) }
+        stacks[display]?.dropLast().forEach { $0.view?.cover() }
     }
 
     func leave(_ user: EngineView) {
         users[ObjectIdentifier(user)] = nil
-        for id in stacks.keys { stacks[id]?.removeAll { $0 === user } }
+        pruneStacks(excluding: user)
         if let current, !users.values.contains(where: { $0 === current }) {
             endCurrent(reason: "last view left")
         }
         // Whatever was behind it draws again, unless the whole run is over.
-        for view in stacks.values.compactMap(\.last) where users[ObjectIdentifier(view)] === current { view.uncover() }
+        for view in stacks.values.compactMap({ $0.last?.view }) where users[ObjectIdentifier(view)] === current { view.uncover() }
         Log.life.notice("live views: \(self.users.count, privacy: .public), footprint \(Log.footprintMB, format: .fixed(precision: 1), privacy: .public) MB")
+    }
+
+    private func pruneStacks(excluding target: EngineView) {
+        for id in stacks.keys {
+            stacks[id]?.removeAll { $0.view == nil || $0.view === target }
+            if stacks[id]?.isEmpty == true { stacks[id] = nil }
+        }
     }
 
     func refreshLayout(of session: SaverSession) {

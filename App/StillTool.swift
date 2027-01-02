@@ -19,7 +19,6 @@ private func number(_ name: String, _ other: Double) -> Double { value(name).fla
 
 /// `GT Savers --clip out.mp4 --saver rain --show city --seconds 20` writes a 1080p movie and quits.
 func clip() {
-    PipeControls.shared.palette = Int(number("palette", 0))
     arrange()
     do {
         guard let path = value("clip"), let kind = SceneKind(rawValue: value("saver") ?? "rain") else { exit(2) }
@@ -54,7 +53,6 @@ func tryUpdate() {
 /// `GT Savers --still <folder> --saver rain --time 60 --show city --into 5 --strength 0.6 --seed 7`
 /// writes one PNG per display and quits.
 func still() {
-    PipeControls.shared.palette = Int(number("palette", 0))
     arrange()
     do {
         guard let folder = value("still"), let kind = SceneKind(rawValue: value("saver") ?? "rain") else {

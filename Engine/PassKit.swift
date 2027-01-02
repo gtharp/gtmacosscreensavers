@@ -30,14 +30,20 @@ final class PassKit {
         offset = 0
     }
 
+    func end() { commands = nil }
+
     /// Copies a value into this frame's buffer and returns where the GPU finds it.
     func constant<T>(_ value: T) -> MTLGPUAddress { constants([value]) }
 
     func constants<T>(_ values: [T]) -> MTLGPUAddress {
+        guard !values.isEmpty else { return 0 }
         let bytes = MemoryLayout<T>.stride * values.count
         precondition(offset + bytes <= Self.capacity, "per-frame constants overflow")
         let at = offset
-        values.withUnsafeBytes { buffers[slot].contents().advanced(by: at).copyMemory(from: $0.baseAddress!, byteCount: bytes) }
+        values.withUnsafeBytes { raw in
+            guard let base = raw.baseAddress else { return }
+            buffers[slot].contents().advanced(by: at).copyMemory(from: base, byteCount: bytes)
+        }
         offset = (offset + bytes + 255) & ~255
         return buffers[slot].gpuAddress + UInt64(at)
     }
@@ -75,13 +81,22 @@ final class PassKit {
 
     func compute(_ pipeline: any MTLComputePipelineState, width: Int, height: Int, depth: Int = 1,
                  constants: [MTLGPUAddress] = [], textures: [any MTLTexture] = []) {
+        computeBatch(pipeline, textures: textures) { e in
+            for (i, c) in constants.enumerated() { table.setAddress(c, index: i) }
+            e.dispatchThreads(threadsPerGrid: MTLSize(width: width, height: height, depth: depth),
+                              threadsPerThreadgroup: MTLSize(width: 8, height: 8, depth: 1))
+        }
+    }
+
+    /// Encodes multiple independent dispatches of the same compute pipeline behind one barrier.
+    func computeBatch(_ pipeline: any MTLComputePipelineState, textures: [any MTLTexture] = [],
+                      _ body: (any MTL4ComputeCommandEncoder) -> Void) {
         guard let e = commands.makeComputeCommandEncoder() else { return }
         e.barrier(afterQueueStages: [.fragment, .dispatch], beforeStages: .dispatch, visibilityOptions: .device)
-        bind(constants, textures)
+        for (i, t) in textures.enumerated() { table.setTexture(t.gpuResourceID, index: i) }
         e.setArgumentTable(table)
         e.setComputePipelineState(pipeline)
-        e.dispatchThreads(threadsPerGrid: MTLSize(width: width, height: height, depth: depth),
-                          threadsPerThreadgroup: MTLSize(width: 8, height: 8, depth: 1))
+        body(e)
         e.endEncoding()
     }
 }
